@@ -9,6 +9,7 @@ import type { StudyWay } from '../utils/studyWays';
 import { requestOpenBookChapter } from '../utils/importEpub';
 import { isTextOnly, mediaKindOf } from '../utils/mediaKind';
 import ReaderLine from './ReaderLine';
+import { SyntaxStatus } from '../components/SyntaxStatus';
 import { prepareSyntax } from './syntaxPrep';
 import { useSyntax } from '../hooks/useSyntax';
 import { usePhrases } from './ReaderPhrases';
@@ -255,6 +256,7 @@ const ReaderPage: React.FC<{
       <div className="flex-1 min-h-0 flex justify-center gap-7 pl-10 pr-8">
         <div ref={scroller} onScroll={() => { markEngaged(scroller.current?.scrollTop ?? 0); onScroll(); }} className="flex-1 min-w-0 max-w-[812px] overflow-y-auto pb-5">
           <div className="max-w-[780px] pt-5">
+          <SyntaxStatus progress={syntax.progress} retry={syntax.retry} />
           {ja && <div className="mb-4"><JaBanner /></div>}
           {audioMissing && !ttsMsg && (
             <div className="mb-4 px-4 py-3 card !shadow-none flex items-center justify-between gap-3 text-[13px] text-mute">

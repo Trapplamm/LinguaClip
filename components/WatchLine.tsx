@@ -75,7 +75,7 @@ const WatchLine: React.FC<{
       </button>
     );
   }
-  if (syntax) return <SyntaxChunks line={syntax} text={text} videoId={videoId} palette={palette} onWord={onWord} onPress={onPress} onCancel={onCancel} centered />;
+  if (syntax) return <SyntaxChunks line={syntax} text={text} videoId={videoId} palette={palette} onWord={onWord} onPress={onPress} onCancel={onCancel} centered watch />;
 
   return (
     <div className={box} data-lookup-line>

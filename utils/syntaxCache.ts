@@ -27,12 +27,10 @@ export function syntaxTone(palette: SyntaxPalette, role: SyntaxRole, index: numb
 const object = (v: unknown): Record<string, unknown> | null =>
   v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null;
 const string = (v: unknown): string => typeof v === 'string' ? v.trim() : '';
-// Compare the original spelling and punctuation. Only spacing may differ.
-const compact = (s: string) => s.replace(/\s+/gu, '').normalize('NFC');
-const normalized = (s: string) => s.trim().replace(/\s+/gu, ' ').normalize('NFC');
 // Punctuation may be attached to the neighboring chunk. Word boundaries must still match.
 const words = (s: string) => s.match(/(?:[\p{L}\p{N}]\p{M}*)+(?:['’](?:\p{L}\p{M}*)+)?/gu) ?? [];
-const wordKey = (s: string) => words(s.normalize('NFC')).join('\0');
+const wordKey = (s: string) => words(s.normalize('NFC').replace(/’/g, "'")).join('\0');
+export type SyntaxProgress = { done: number; total: number; failed: boolean; loading: boolean };
 
 export function parseSyntaxLine(value: unknown, source: string): SyntaxLine | null {
   const data = object(value);
@@ -40,9 +38,9 @@ export function parseSyntaxLine(value: unknown, source: string): SyntaxLine | nu
   const chunks: SyntaxChunk[] = [];
   for (const value of data.chunks) {
     const chunk = object(value);
-    if (!chunk || !string(chunk.de) || !string(chunk.zh) || !SYNTAX_ROLES.includes(chunk.role as SyntaxRole) || !Array.isArray(chunk.tokens)) return null;
+    if (!chunk || !string(chunk.de) || !string(chunk.zh) || !SYNTAX_ROLES.includes(chunk.role as SyntaxRole)) return null;
     const tokens: SyntaxChunk['tokens'] = [];
-    for (const value of chunk.tokens) {
+    for (const value of Array.isArray(chunk.tokens) ? chunk.tokens : []) {
       const token = object(value);
       if (!token || !string(token.text)) return null;
       tokens.push({
@@ -51,18 +49,51 @@ export function parseSyntaxLine(value: unknown, source: string): SyntaxLine | nu
       });
     }
     const de = string(chunk.de);
-    if (wordKey(tokens.map(t => t.text).join(' ')) !== wordKey(de)) return null;
+    if (tokens.length) {
+      if (wordKey(tokens.map(t => t.text).join(' ')) !== wordKey(de)) return null;
+    } else {
+      const highlights = new Map<string, SyntaxHighlight>();
+      for (const entry of Array.isArray(chunk.hi) ? chunk.hi : []) {
+        if (Array.isArray(entry) && string(entry[0]) && HIGHLIGHTS.includes(entry[1])) {
+          highlights.set(wordKey(entry[0]), entry[1]);
+        }
+      }
+      for (const text of words(de)) tokens.push({ text, highlight: highlights.get(wordKey(text)) ?? null });
+    }
     chunks.push({ de, zh: string(chunk.zh), role: chunk.role as SyntaxRole, note: string(chunk.note) || null, tokens });
   }
   const rendered = chunks.map(c => c.de).join(' ');
-  if (compact(rendered) !== compact(source) || wordKey(rendered) !== wordKey(source)) return null;
+  if (wordKey(rendered) !== wordKey(source)) return null;
   return { fullZh: string(data.fullZh), chunks };
+}
+
+// Scan balanced JSON objects, ignoring braces embedded in strings or surrounding prose.
+function extractSyntaxRows(raw: string): unknown[] {
+  for (let start = raw.indexOf('{'); start >= 0; start = raw.indexOf('{', start + 1)) {
+    let depth = 0, quoted = false, escaped = false;
+    for (let end = start; end < raw.length; end++) {
+      const ch = raw[end];
+      if (quoted) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') quoted = false;
+      } else if (ch === '"') quoted = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}' && --depth === 0) {
+        try {
+          const rows = object(JSON.parse(raw.slice(start, end + 1)))?.lines;
+          if (Array.isArray(rows)) return rows;
+        } catch { /* try the next object */ }
+        break;
+      }
+    }
+  }
+  return [];
 }
 
 export function parseSyntaxResponse(raw: string, texts: readonly string[]): (SyntaxLine | null)[] {
   try {
-    const body = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
-    const rows = object(JSON.parse(body))?.lines;
+    const rows = extractSyntaxRows(raw);
     // Each item carries its batch-local index. Missing or reordered items leave other rows usable.
     const indexed = new Map<number, unknown>();
     if (Array.isArray(rows)) {
@@ -105,5 +136,5 @@ export function syntaxWordStyles(line: SyntaxLine, wordTokens: readonly string[]
     const highlights = chunk.tokens.flatMap(token => words(token.text).map(() => token.highlight));
     return words(chunk.de).map((word, i) => ({ word, role: chunk.role, chunkIndex, highlight: highlights[i] }));
   });
-  return result.length === wordTokens.length && result.every((entry, i) => normalized(entry.word) === normalized(wordTokens[i])) ? result : [];
+  return result.length === wordTokens.length && result.every((entry, i) => wordKey(entry.word) === wordKey(wordTokens[i])) ? result : [];
 }

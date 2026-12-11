@@ -2,6 +2,12 @@
 import type { enCore } from '../en/core';
 
 export const zhCore: Record<keyof typeof enCore, string> = {
+  'syntax.progress': '正在分析字幕（{done}/{total}）',
+  'syntax.incomplete': '已分析 {done}/{total} 句',
+  'syntax.retry': '重试缺失句',
+  'syntax.resetBox': '重置字幕位置与大小',
+  'syntax.move': '拖动字幕位置',
+  'syntax.resize': '拖动调节字幕大小',
   'syntax.germanOnly': '纯德文字幕',
   'syntax.watch': '意群语法字幕',
   'syntax.reader': '意群语法色块',

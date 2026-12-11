@@ -6,6 +6,8 @@ const compiled = await build({
   stdin: {
     contents: `
       export * from './utils/syntaxCache';
+      export { chatExtras } from './utils/aiConfig';
+      export { chat } from './utils/aiClient';
       export { hashTransSrt } from './utils/transCache';
       export { SyntaxChunks, SyntaxHints } from './components/SyntaxChunks';
       export { createElement } from 'react';
@@ -23,7 +25,7 @@ const mod = { exports: {} };
 const load = createRequire(import.meta.url);
 const React = load('react');
 // Use the client store snapshot as a fixture for server-rendering these desktop-only components.
-const renderRequire = id => id === 'react' ? {
+const renderRequire = id => id === '@tauri-apps/plugin-http' ? { fetch: (...args) => globalThis.fetch(...args) } : id === 'react' ? {
   ...React,
   useSyncExternalStore: (subscribe, get, server = get) => React.useSyncExternalStore(subscribe, get, server),
 } : load(id);
@@ -87,4 +89,48 @@ const hints = renderToStaticMarkup(createElement(SyntaxHints, {
 }));
 assert.match(hints, /我 …/);
 assert.doesNotMatch(hints, /Ich|stehe|früh|data-phrase|我早起。/);
+const compact = {
+  index: 0, fullZh: '我早起。', chunks: [
+    { de: 'Ich', zh: '我', role: 'subject' },
+    { de: 'stehe', zh: '起', role: 'verb', hi: [['stehe', 'verb'], ['typo', 'verb']] },
+    { de: 'früh', zh: '早', role: 'adverb' },
+    { de: 'auf', zh: '起来', role: 'prefix', note: '和 stehe 连用' },
+  ],
+};
+const [short] = parseSyntaxResponse('说明 {无效}\n' + response([compact]) + '\n附注', texts);
+assert.equal(short.chunks[1].tokens[0].highlight, 'verb');
+assert.equal(short.chunks[0].tokens[0].highlight, null);
+assert.ok(parseSyntaxResponse(response([compact]), ['Ich — stehe   früh auf.'])[0]);
+assert.deepEqual(parseSyntaxResponse(response([{ ...compact, chunks: [{ ...compact.chunks[0], de: 'Du' }, ...compact.chunks.slice(1)] }]), texts), [null, null]);
+assert.ok(Buffer.byteLength(response([compact])) < Buffer.byteLength(response([{ index: 0, ...first }])));
+
+const { chat, chatExtras } = mod.exports;
+const deepSeek = 'https://api.deepseek.com/v1';
+for (const feature of ['translate', 'cloze', 'segment', 'keywords', 'phrases', 'syntax']) {
+  assert.deepEqual(chatExtras(deepSeek, 'deepseek-flash', feature), { thinking: { type: 'disabled' } });
+}
+for (const model of ['deepseek-v4-pro', 'deepseek-reasoner']) assert.deepEqual(chatExtras(deepSeek, model, 'translate'), {});
+assert.deepEqual(chatExtras(deepSeek, 'deepseek-flash', 'lookup'), {});
+assert.deepEqual(chatExtras('https://example.com/api.deepseek.com', 'deepseek-flash', 'translate'), {});
+const previousFetch = globalThis.fetch;
+const seen = [];
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+  getItem: key => key === 'linguaclip_ai_config' ? JSON.stringify({ baseUrl: deepSeek, apiKey: 'sk-fixture', model: 'deepseek-flash' }) : null,
+  setItem() {},
+} });
+try {
+  globalThis.fetch = async (_url, init) => {
+    seen.push(JSON.parse(init.body));
+    return seen.length === 1 ? new Response('unknown field thinking', { status: 422 }) :
+      Response.json({ choices: [{ message: { content: '{"lines":[]}' } }] });
+  };
+  await chat({ feature: 'translate', json: true, messages: [{ role: 'user', content: 'JSON' }] });
+  assert.equal(seen.length, 2);
+  assert.deepEqual(seen[0].thinking, { type: 'disabled' });
+  assert.equal('thinking' in seen[1], false);
+  assert.deepEqual(seen[1].response_format, seen[0].response_format);
+} finally {
+  globalThis.fetch = previousFetch;
+  delete globalThis.localStorage;
+}
 console.log('test-syntax-cache: all passed');

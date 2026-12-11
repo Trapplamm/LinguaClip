@@ -30,6 +30,27 @@ export const formatTimeCode = (seconds: number): string => {
   return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 };
 
+const WATCH_SYNTAX_BOX_KEY = 'linguaclip_watch_syntax_box';
+export type WatchSyntaxBox = { xPct: number; yPct: number; scale: number };
+export const DEFAULT_WATCH_SYNTAX_BOX: WatchSyntaxBox = { xPct: 50, yPct: 100, scale: 1 };
+
+export function getWatchSyntaxBox(): WatchSyntaxBox | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(WATCH_SYNTAX_BOX_KEY) ?? 'null');
+    if (v && [v.xPct, v.yPct, v.scale].every(Number.isFinite)) {
+      return { xPct: Math.max(0, Math.min(100, v.xPct)), yPct: Math.max(0, Math.min(100, v.yPct)), scale: Math.max(0.7, Math.min(1.8, v.scale)) };
+    }
+  } catch { /* storage unavailable or invalid */ }
+  return null;
+}
+
+export function saveWatchSyntaxBox(value: WatchSyntaxBox | null) {
+  try {
+    if (value) localStorage.setItem(WATCH_SYNTAX_BOX_KEY, JSON.stringify(value));
+    else localStorage.removeItem(WATCH_SYNTAX_BOX_KEY);
+  } catch { /* storage unavailable */ }
+}
+
 const SYNTAX_PALETTE_KEY = 'linguaclip_syntax_palette';
 
 export function getSyntaxPalette(): import('./syntaxCache').SyntaxPalette {

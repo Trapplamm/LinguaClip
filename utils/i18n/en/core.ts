@@ -1,5 +1,11 @@
 // English copy for app chrome, dialogs, navigation, home shelf, starter, archive, theme, updates, and supporter.
 export const enCore = {
+  'syntax.progress': 'Analyzing subtitles ({done}/{total})',
+  'syntax.incomplete': 'Analyzed {done}/{total} lines',
+  'syntax.retry': 'Retry missing lines',
+  'syntax.resetBox': 'Reset subtitle position and size',
+  'syntax.move': 'Drag to move subtitles',
+  'syntax.resize': 'Drag to resize subtitles',
   'syntax.germanOnly': 'German subtitles only',
   'syntax.watch': 'Grammar chunk subtitles',
   'syntax.reader': 'Grammar chunks',

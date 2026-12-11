@@ -32,9 +32,10 @@ type Props = {
   wrong?: ReadonlySet<number>;
   marks?: readonly { from: number; to: number; hot: boolean }[];
   centered?: boolean;
+  watch?: boolean;
 };
 
-export function SyntaxChunks({ line, text, videoId, palette, onWord, onLookup = onWord, onPress, onCancel, wrong, marks, centered }: Props) {
+export function SyntaxChunks({ line, text, videoId, palette, onWord, onLookup = onWord, onPress, onCancel, wrong, marks, centered, watch }: Props) {
   const t = useT();
   const vocabMarks = getVocabMarks();
   useVocabVersion();
@@ -45,20 +46,21 @@ export function SyntaxChunks({ line, text, videoId, palette, onWord, onLookup = 
   const words = useMemo(() => getWordTokens(tokens), [tokens]);
   const styles = useMemo(() => syntaxWordStyles(line, words.map(w => w.value)), [line, words]);
   const { bind, inSel } = usePhraseDrag((a, b) => {
-    onLookup(tokens.slice(words[a].index, words[b].index + 1).map(w => w.value).join(''));
+    if (words[a] && words[b]) onLookup(tokens.slice(words[a].index, words[b].index + 1).map(w => w.value).join(''));
   }, onPress, onCancel);
+  const size = (base: string) => watch ? `calc(${base} * var(--watch-syntax-scale, 1))` : undefined;
   let offset = 0;
   const offsets = tokens.map(token => { const from = offset; offset += token.value.length; return from; });
   let index = 0;
   return (
     <div data-syntax-chunks data-lookup-line className={`min-w-0 max-w-full ${centered ? 'text-center' : ''}`}>
-      <div className={`flex flex-wrap gap-1.5 ${centered ? 'justify-center' : ''}`}>
+      <div style={{ gap: size('8px') }} className={`flex flex-wrap gap-1.5 ${centered ? 'justify-center' : ''}`}>
         {line.chunks.map((chunk, i) => {
           const tone = syntaxTone(palette, chunk.role, i);
           return (
             <div key={i} className="max-w-full rounded-lg bg-black/80 text-white">
-              <div className="h-full max-w-full rounded-lg px-2.5 py-1.5" style={{ backgroundColor: syntaxTint(tone, 0.42) }}>
-                <div lang="de" className="font-serif text-lg leading-snug break-words">
+              <div className="h-full max-w-full rounded-lg px-2.5 py-1.5" style={{ backgroundColor: syntaxTint(tone, 0.42), paddingBlock: size('7px'), paddingInline: size('12px') }}>
+                <div lang="de" style={{ fontSize: size('clamp(20px, 2.3vw, 32px)') }} className="font-serif text-lg leading-snug break-words">
                   {tokenizeText(chunk.de).map(token => {
                     if (token.type !== TokenType.WORD) return <span key={token.index}>{token.value}</span>;
                     const at = index++;
@@ -66,8 +68,9 @@ export function SyntaxChunks({ line, text, videoId, palette, onWord, onLookup = 
                     const kind = vocabMarks ? getVocabMarkKindAutoSync(token.value, false, 'de') : null;
                     const marked = seen.has(lookedKey(token.value, false));
                     const missed = wrong?.has(at) || kind === 'listenMissed';
-                    const from = offsets[words[at].index];
-                    const phrase = marks?.filter(m => m.from < from + words[at].value.length && m.to > from);
+                    const sourceWord = words[at];
+                    const from = sourceWord ? offsets[sourceWord.index] : 0;
+                    const phrase = sourceWord && marks?.filter(m => m.from < from + sourceWord.value.length && m.to > from);
                     const phraseClass = phrase?.some(m => m.hot) ? 'font-semibold decoration-2 decoration-rose-300 underline underline-offset-4'
                       : phrase?.length ? 'underline decoration-2 underline-offset-4' : '';
                     return (
@@ -77,7 +80,7 @@ export function SyntaxChunks({ line, text, videoId, palette, onWord, onLookup = 
                     );
                   })}
                 </div>
-                <div lang="zh-Hans" className="text-xs leading-snug" style={{ color: colors[tone][1] }}>
+                <div lang="zh-Hans" className="text-xs leading-snug" style={{ color: colors[tone][1], fontSize: size('clamp(13px, 1.3vw, 17px)') }}>
                   {chunk.zh}{chunk.note && <span className="pl-1 opacity-90">（{chunk.note}）</span>}
                 </div>
               </div>
@@ -85,7 +88,7 @@ export function SyntaxChunks({ line, text, videoId, palette, onWord, onLookup = 
           );
         })}
       </div>
-      <p lang="zh-Hans" className={`mt-1.5 text-sm leading-snug ${centered ? 'inline-block rounded-md bg-black/80 px-2.5 py-1 text-white' : 'text-ink'}`}>{line.fullZh}</p>
+      <p lang="zh-Hans" style={{ fontSize: size('clamp(15px, 1.5vw, 22px)') }} className={`mt-1.5 text-sm leading-snug ${centered ? 'inline-block rounded-md bg-black/80 px-2.5 py-1 text-white' : 'text-ink'}`}>{line.fullZh}</p>
     </div>
   );
 }

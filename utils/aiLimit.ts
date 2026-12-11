@@ -13,15 +13,16 @@ export function aiLimit(kind: AiKind): number {
   return Number.isFinite(n) && n >= 1 ? Math.min(n, LIMIT_MAX) : LIMIT_DEFAULTS[kind];
 }
 
+type SlotKind = AiKind | 'syntax';
 type Waiter = { urgent: () => boolean; start: () => void };
-const active: Record<AiKind, number> = { segment: 0, breakdown: 0, cloze: 0 };
-const queues: Record<AiKind, Waiter[]> = { segment: [], breakdown: [], cloze: [] };
+const active: Record<SlotKind, number> = { segment: 0, breakdown: 0, cloze: 0, syntax: 0 };
+const queues: Record<SlotKind, Waiter[]> = { segment: [], breakdown: [], cloze: [], syntax: [] };
 
 // Urgency is read when a slot frees, so a job the user opened after it was
 // queued (cloze on the practice page) still jumps ahead of the shelf's.
-function pump(kind: AiKind): void {
+function pump(kind: SlotKind): void {
   const q = queues[kind];
-  while (active[kind] < aiLimit(kind) && q.length) {
+  while (active[kind] < (kind === 'syntax' ? 3 : aiLimit(kind)) && q.length) {
     const i = Math.max(0, q.findIndex(w => w.urgent()));
     active[kind]++;
     q.splice(i, 1)[0].start();
@@ -30,7 +31,7 @@ function pump(kind: AiKind): void {
 
 // Runs fn once a slot is free. Deadlines start inside fn, so queueing time
 // never counts against a request's timeout.
-export async function withAiSlot<T>(kind: AiKind, fn: () => Promise<T>, urgent: () => boolean = () => false): Promise<T> {
+export async function withAiSlot<T>(kind: SlotKind, fn: () => Promise<T>, urgent: () => boolean = () => false): Promise<T> {
   await new Promise<void>(start => { queues[kind].push({ urgent, start }); pump(kind); });
   try {
     return await fn();

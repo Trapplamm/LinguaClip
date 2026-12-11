@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { SyntaxLine } from './syntaxCache';
+import type { SyntaxLine, SyntaxProgress } from './syntaxCache';
 import type { VideoRecord } from '../types';
 import type { ReadBy } from './storage';
 import type { StudyWay } from './studyWays';
@@ -18,8 +18,8 @@ export type ProReader = React.FC<{
 }>;
 
 export async function prepareSyntax(
-  _recordId: string, _texts: string[], _signal: AbortSignal, _onLines: (lines: (SyntaxLine | null)[]) => void,
-): Promise<void> {}
+  _recordId: string, _texts: string[], _signal: AbortSignal, _onLines: (lines: (SyntaxLine | null)[], progress: SyntaxProgress) => void, _retrying?: boolean,
+): Promise<void> { _onLines(_texts.map(() => null), { done: 0, total: _texts.length, loading: false, failed: !!_texts.length }); }
 
 export const Reader: ProReader | null = null;
 export const cancelTrans = async (_id: string): Promise<void> => {};

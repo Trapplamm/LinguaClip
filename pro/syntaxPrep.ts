@@ -2,7 +2,7 @@ import { aiRouter } from '../utils/aiConfig';
 import { batchLinesByWords } from '../utils/aiDrills';
 import { withAiSlot } from '../utils/aiLimit';
 import { readCacheText, writeCacheText } from '../utils/desktop';
-import { makeSyntaxCache, mergeSyntaxLines, readSyntaxCache, type SyntaxLine } from '../utils/syntaxCache';
+import { makeSyntaxCache, mergeSyntaxLines, readSyntaxCache, type SyntaxLine, type SyntaxProgress } from '../utils/syntaxCache';
 import { askSyntax } from './syntaxPrompts';
 
 const writes = new Map<string, Promise<void>>();
@@ -24,16 +24,25 @@ function mergeBatch(recordId: string, texts: string[], patch: (SyntaxLine | null
 }
 
 export async function prepareSyntax(
-  recordId: string, texts: string[], signal: AbortSignal, onLines: (lines: (SyntaxLine | null)[]) => void,
+  recordId: string, texts: string[], signal: AbortSignal, onLines: (lines: (SyntaxLine | null)[], progress: SyntaxProgress) => void,
+  retrying = false,
 ): Promise<void> {
   const cached = readSyntaxCache(await readCacheText(recordId, 'syntax'), texts);
   if (signal.aborted) return;
   let visible = cached;
-  onLines(visible);
-  if (!aiRouter('translate')) return;
+  const total = texts.filter(text => text.trim()).length;
+  const publish = (loading: boolean) => {
+    if (signal.aborted) return;
+    const done = visible.filter(Boolean).length;
+    onLines(visible, { done, total, loading, failed: !loading && done < total });
+  };
   const missing = texts.flatMap((text, i) => text.trim() && !cached[i] ? [i] : []);
-  const batches = batchLinesByWords(missing.map(i => texts[i]), 100, 10);
-  await Promise.allSettled(batches.map(({ start, end }) => withAiSlot('cloze', async () => {
+  const canGenerate = missing.length > 0 && !!aiRouter('translate');
+  publish(canGenerate);
+  if (!canGenerate) return;
+  const waiting = missing.map(i => texts[i]);
+  const batches = retrying ? batchLinesByWords(waiting, 40, 4) : batchLinesByWords(waiting, 80, 8);
+  await Promise.allSettled(batches.map(({ start, end }) => withAiSlot('syntax', async () => {
     if (signal.aborted) return;
     const indices = missing.slice(start, end);
     const results = await askSyntax(indices.map(i => texts[i]), signal);
@@ -41,11 +50,12 @@ export async function prepareSyntax(
     const patch: (SyntaxLine | null)[] = texts.map(() => null);
     indices.forEach((i, j) => { patch[i] = results[j]; });
     visible = mergeSyntaxLines(visible, patch);
-    onLines(visible);
+    publish(true);
     const merged = await mergeBatch(recordId, texts, visible, signal);
     if (merged && !signal.aborted) {
       visible = mergeSyntaxLines(merged, visible);
-      onLines(visible);
+      publish(true);
     }
   })));
+  publish(false);
 }

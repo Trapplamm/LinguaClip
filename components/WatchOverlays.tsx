@@ -29,6 +29,7 @@ export const WatchMoreMenu: React.FC<{
   toggleBilingual: () => void;
   syntax?: SyntaxMenu;
   onGermanOnly?: () => void;
+  resetSyntaxBox?: () => void;
   speed: number;
   setSpeed: (s: number) => void;
   loopTimes: LoopTimes;
@@ -41,7 +42,7 @@ export const WatchMoreMenu: React.FC<{
   keyOf: (id: string) => string;
   legend: [string, string][];
 }> = ({
-  prefs, setPrefs, toggleAutoPause, toggleBilingual, syntax, onGermanOnly, speed, setSpeed, loopTimes,
+  prefs, setPrefs, toggleAutoPause, toggleBilingual, syntax, onGermanOnly, resetSyntaxBox, speed, setSpeed, loopTimes,
   ankiReady, ankiIdle, hasTarget, toAnki, onAskTutor, maskItems, keyOf, legend,
 }) => {
   const t = useT();
@@ -61,6 +62,7 @@ export const WatchMoreMenu: React.FC<{
           { label: onOff(t('syntax.watch'), syntax.enabled), onClick: syntax.toggle },
         ] : []),
         ...(syntax?.enabled ? [
+          { label: t('syntax.resetBox'), onClick: resetSyntaxBox },
           { label: onOff(t('syntax.grammar'), syntax.palette === 'grammar'), onClick: () => syntax.setPalette('grammar') },
           { label: onOff(t('syntax.sequence'), syntax.palette === 'sequence'), onClick: () => syntax.setPalette('sequence') },
         ] : []),
@@ -145,6 +147,7 @@ export const WatchControls: React.FC<{
   toggleBilingual: () => void;
   syntax?: SyntaxMenu;
   onGermanOnly?: () => void;
+  resetSyntaxBox?: () => void;
   speed: number;
   setSpeed: (s: number) => void;
   ankiReady: boolean;
@@ -157,7 +160,7 @@ export const WatchControls: React.FC<{
 }> = ({
   showBottom, time, duration, playing, recording, isSaved, hasTarget, loopOn, loopTimes, full,
   onSeek, onSave, onReplay, onTogglePlay, onToggleLoop, onToggleFull,
-  prefs, setPrefs, toggleAutoPause, toggleBilingual, syntax, onGermanOnly, speed, setSpeed,
+  prefs, setPrefs, toggleAutoPause, toggleBilingual, syntax, onGermanOnly, resetSyntaxBox, speed, setSpeed,
   ankiReady, ankiIdle, toAnki, onAskTutor, maskItems, keyOf, legend,
 }) => {
   const t = useT();
@@ -202,7 +205,7 @@ export const WatchControls: React.FC<{
             {full ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
           </Btn>
           <WatchMoreMenu
-            prefs={prefs} setPrefs={setPrefs} toggleAutoPause={toggleAutoPause} toggleBilingual={toggleBilingual} syntax={syntax} onGermanOnly={onGermanOnly}
+            prefs={prefs} setPrefs={setPrefs} toggleAutoPause={toggleAutoPause} toggleBilingual={toggleBilingual} syntax={syntax} onGermanOnly={onGermanOnly} resetSyntaxBox={resetSyntaxBox}
             speed={speed} setSpeed={setSpeed} loopTimes={loopTimes} ankiReady={ankiReady} ankiIdle={ankiIdle}
             hasTarget={hasTarget} toAnki={toAnki} onAskTutor={onAskTutor} maskItems={maskItems} keyOf={keyOf} legend={legend}
           />

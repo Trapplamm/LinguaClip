@@ -7,6 +7,7 @@ import { useBreakdown } from '../hooks/useBreakdown';
 import { useCachedTrans } from '../hooks/useCachedTrans';
 import { Btn, MenuItem } from './ui';
 import DictationLine from './DictationLine';
+import { SyntaxStatus } from './SyntaxStatus';
 import { prepareSyntax } from '@pro';
 import { useSyntax } from '../hooks/useSyntax';
 import { JaBanner } from './JaSetup';
@@ -436,6 +437,7 @@ const Studio: React.FC = () => {
                       else if (dictLang) void recordVocabListenKnown(dictLang, currentSub.text).catch(console.error);
                     }}
                   />
+                  <SyntaxStatus progress={syntax.progress} retry={syntax.retry} />
                   {feedbackTrans && !syntaxLine && (
                     <p data-studio-trans className="max-w-2xl text-sm text-mute leading-relaxed fade-in">
                       {feedbackTrans}
