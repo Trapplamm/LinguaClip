@@ -7,7 +7,7 @@ import { useBreakdown } from '../hooks/useBreakdown';
 import { useCachedTrans } from '../hooks/useCachedTrans';
 import { Btn, MenuItem } from './ui';
 import DictationLine from './DictationLine';
-import { SyntaxStatus } from './SyntaxStatus';
+import { SyntaxStatus, SyntaxEstimateDialog } from './SyntaxStatus';
 import { prepareSyntax } from '@pro';
 import { useSyntax } from '../hooks/useSyntax';
 import { JaBanner } from './JaSetup';
@@ -438,6 +438,7 @@ const Studio: React.FC = () => {
                     }}
                   />
                   <SyntaxStatus progress={syntax.progress} retry={syntax.retry} />
+                  {syntax.estimate && <SyntaxEstimateDialog estimate={syntax.estimate} confirm={syntax.confirm} cancel={syntax.cancel} />}
                   {feedbackTrans && !syntaxLine && (
                     <p data-studio-trans className="max-w-2xl text-sm text-mute leading-relaxed fade-in">
                       {feedbackTrans}

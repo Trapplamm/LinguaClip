@@ -31,6 +31,19 @@ const string = (v: unknown): string => typeof v === 'string' ? v.trim() : '';
 const words = (s: string) => s.match(/(?:[\p{L}\p{N}]\p{M}*)+(?:['’](?:\p{L}\p{M}*)+)?/gu) ?? [];
 const wordKey = (s: string) => words(s.normalize('NFC').replace(/’/g, "'")).join('\0');
 export type SyntaxUsage = { input: number; output: number; est: boolean };
+export function estimateSyntaxRun(texts: readonly string[], cached: readonly (SyntaxLine | null)[], retrying = false) {
+  const total = texts.filter(text => text.trim()).length;
+  const missing = texts.filter((text, i) => text.trim() && !cached[i]);
+  const wordCount = missing.reduce((n, text) => n + words(text).length, 0);
+  const batches = Math.max(Math.ceil(missing.length / (retrying ? 4 : 8)), Math.ceil(wordCount / (retrying ? 40 : 80)));
+  const input = 260 * batches + Math.ceil(missing.join(' ').length / 3.5);
+  return {
+    total, missing: missing.length,
+    low: Math.floor((input + Math.max(80 * missing.length, 16 * wordCount)) / 100) * 100,
+    high: Math.ceil((input + Math.max(130 * missing.length, 28 * wordCount)) / 100) * 100,
+  };
+}
+
 export type SyntaxProgress = { done: number; total: number; failed: boolean; loading: boolean; usage?: SyntaxUsage };
 
 export function parseSyntaxLine(value: unknown, source: string): SyntaxLine | null {

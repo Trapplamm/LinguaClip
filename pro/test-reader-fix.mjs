@@ -59,6 +59,7 @@ const reactShimSrc = `
     if (!(i in states)) states[i] = typeof init === 'function' ? init() : init;
     return [states[i], v => { states[i] = typeof v === 'function' ? v(states[i]) : v; }];
   };
+  export const useId = () => 'reader-test-dialog';
   export const useRef = init => { const i = ri++; if (!(i in refs)) refs[i] = { current: init }; return refs[i]; };
   export const useMemo = (fn, deps) => {
     const i = mi++;

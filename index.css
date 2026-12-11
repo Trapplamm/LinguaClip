@@ -55,7 +55,7 @@ html.dark {
 }
 
 * { box-sizing: border-box; }
-.watch-ivory {
+:root:not(.dark) .watch-ivory {
   --c-paper: 248 246 240;
   --c-page: 255 252 246;
   --c-shade: 237 235 225;

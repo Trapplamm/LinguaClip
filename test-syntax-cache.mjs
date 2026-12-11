@@ -30,7 +30,7 @@ const renderRequire = id => id === '@tauri-apps/plugin-http' ? { fetch: (...args
   useSyncExternalStore: (subscribe, get, server = get) => React.useSyncExternalStore(subscribe, get, server),
 } : load(id);
 new Function('module', 'exports', 'require', compiled.outputFiles[0].text)(mod, mod.exports, renderRequire);
-const { parseSyntaxResponse, makeSyntaxCache, mergeSyntaxLines, readSyntaxCache, syntaxTone, syntaxWordStyles,
+const { estimateSyntaxRun, parseSyntaxResponse, makeSyntaxCache, mergeSyntaxLines, readSyntaxCache, syntaxTone, syntaxWordStyles,
   hashTransSrt, SyntaxChunks, SyntaxHints, createElement, renderToStaticMarkup } = mod.exports;
 
 const texts = ['Ich stehe früh auf.', 'Der Zug fährt.'];
@@ -133,4 +133,9 @@ try {
   globalThis.fetch = previousFetch;
   delete globalThis.localStorage;
 }
+assert.deepEqual(estimateSyntaxRun(['Guten Morgen.', ' '], [first]), { total: 1, missing: 0, low: 0, high: 0 });
+const estimate = estimateSyntaxRun(['Guten Morgen.', 'Wie geht es dir?'], [first, null]);
+assert.equal(estimate.total, 2);
+assert.equal(estimate.missing, 1);
+assert.ok(estimate.low > 0 && estimate.high > estimate.low);
 console.log('test-syntax-cache: all passed');

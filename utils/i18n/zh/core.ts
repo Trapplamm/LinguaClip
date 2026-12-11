@@ -2,6 +2,17 @@
 import type { enCore } from '../en/core';
 
 export const zhCore: Record<keyof typeof enCore, string> = {
+  'syntax.options': '字幕设置',
+  'syntax.layout': '字幕布局',
+  'syntax.choice_auto': '自动',
+  'syntax.choice_dock': '画外字幕栏',
+  'syntax.choice_overlay': '贴底悬浮',
+  'syntax.shortcuts': '快捷键',
+  'syntax.confirmTitle': '生成意群字幕？',
+  'syntax.confirmCounts': '共 {total} 句，已缓存 {cached} 句，本次需要分析 {missing} 句。',
+  'syntax.confirmTokens': '预计消耗 {low}–{high} Token',
+  'syntax.confirmHint': '包含输入和输出。实际用量会随模型、思考模式和重试而变化。',
+  'syntax.confirmRun': '开始分析',
   'syntax.progress': '正在分析字幕（{done}/{total}）',
   'syntax.incomplete': '已分析 {done}/{total} 句',
   'syntax.retry': '重试缺失句',

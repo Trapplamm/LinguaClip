@@ -88,7 +88,9 @@ export function SyntaxChunks({ line, text, videoId, palette, onWord, onLookup = 
           );
         })}
       </div>
-      <p lang="zh-Hans" style={{ fontSize: size('clamp(15px, 1.5vw, 22px)') }} className={`mt-1.5 text-sm leading-snug ${centered ? 'inline-block rounded-md bg-black/80 px-2.5 py-1 text-white' : 'text-ink'}`}>{line.fullZh}</p>
+      {(line.chunks.length !== 1 || line.chunks[0].zh.trim().replace(/[。！？.!?]+$/, '') !== line.fullZh.trim().replace(/[。！？.!?]+$/, '')) && (
+        <p lang="zh-Hans" style={{ fontSize: size('clamp(15px, 1.5vw, 22px)') }} className={`mt-1.5 text-sm leading-snug ${centered ? 'inline-block rounded-md bg-black/80 px-2.5 py-1 text-white' : 'text-ink'}`}>{line.fullZh}</p>
+      )}
     </div>
   );
 }

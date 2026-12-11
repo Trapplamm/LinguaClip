@@ -1,5 +1,16 @@
 // English copy for app chrome, dialogs, navigation, home shelf, starter, archive, theme, updates, and supporter.
 export const enCore = {
+  'syntax.options': 'Subtitle settings',
+  'syntax.layout': 'Subtitle layout',
+  'syntax.choice_auto': 'Auto',
+  'syntax.choice_dock': 'Below video',
+  'syntax.choice_overlay': 'Overlay',
+  'syntax.shortcuts': 'Keyboard shortcuts',
+  'syntax.confirmTitle': 'Analyze grammar chunks?',
+  'syntax.confirmCounts': '{missing} of {total} lines need analysis. {cached} already cached.',
+  'syntax.confirmTokens': 'Estimated total: {low}–{high} tokens',
+  'syntax.confirmHint': 'Includes input and output. Actual usage varies by model, reasoning and retries.',
+  'syntax.confirmRun': 'Start analysis',
   'syntax.progress': 'Analyzing subtitles ({done}/{total})',
   'syntax.incomplete': 'Analyzed {done}/{total} lines',
   'syntax.retry': 'Retry missing lines',

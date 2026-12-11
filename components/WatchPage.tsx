@@ -4,7 +4,7 @@ import { Subtitle, VideoRecord } from '../types';
 import { Stamp, useToast } from './ui';
 import WatchLine from './WatchLine';
 import { WatchSyntaxOverlay } from './WatchSyntaxOverlay';
-import { SyntaxStatus } from './SyntaxStatus';
+import { SyntaxStatus, SyntaxEstimateDialog } from './SyntaxStatus';
 import { getWatchSyntaxBox, saveWatchSyntaxBox, getWatchSyntaxDisplay, saveWatchSyntaxDisplay, type WatchSyntaxBox, type WatchSyntaxDisplay } from '../utils/storage';
 import { prepareSyntax } from '@pro';
 import { useSyntax } from '../hooks/useSyntax';
@@ -14,7 +14,7 @@ import SubtitleMask, { useMaskMenu } from './SubtitleMask';
 import { useFrameSnap } from './FrameSnap';
 import { snapLineAt } from '../utils/picture/frameSnap';
 import WayBar from './WayBar';
-import { useWatchFullscreen, WatchControls, WatchOverlays } from './WatchOverlays';
+import { useWatchFullscreen, WatchControls, WatchOverlays, WatchSyntaxOptions } from './WatchOverlays';
 import type { TutorTarget } from './AiTutorDrawer';
 import type { ApplyLineEditResult } from './SubtitleEditModal';
 import type { StudyWay } from '../utils/studyWays';
@@ -126,9 +126,20 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
     saveWatchSyntaxDisplay(next);
     setSyntaxDisplay(next);
   };
+  const [showSyntaxReceipt, setShowSyntaxReceipt] = useState(false);
+  const [syntaxOptions, setSyntaxOptions] = useState(false);
   const [syntaxBox, setSyntaxBox] = useState(getWatchSyntaxBox);
   const saveSyntaxBox = (value: WatchSyntaxBox | null) => { setSyntaxBox(value); saveWatchSyntaxBox(value); };
   const syntax = useSyntax(prepareSyntax, record.id, lineTexts, dictLang === 'de');
+  const syntaxLoading = syntax.progress?.loading;
+  const syntaxFailed = syntax.progress?.failed;
+  const syntaxUsage = syntax.progress?.usage;
+  useEffect(() => {
+    setShowSyntaxReceipt(!!syntaxUsage);
+    if (syntaxLoading || syntaxFailed || !syntaxUsage) return;
+    const timer = window.setTimeout(() => setShowSyntaxReceipt(false), 4200);
+    return () => window.clearTimeout(timer);
+  }, [syntaxLoading, syntaxFailed, syntaxUsage]);
   useEffect(() => { settleSplits(record.id, lineTexts).catch(() => {}); }, [record.id, lineTexts]); // words, and the reader's marks on them
   const { def, lookup, explain, closeDef } = useLookup(dictLang, shown?.text ?? '');
   const loop = useWatchLoop();
@@ -480,7 +491,7 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
       )}
 
       {/* The subtitle rides above the controls (and shadowing bar when enabled) */}
-      {!docked && (syntax.progress?.loading || syntax.progress?.failed || (showBottom && syntax.progress?.usage)) && (
+      {(syntaxLoading || syntaxFailed || showSyntaxReceipt) && (
         <div className="pointer-events-none absolute z-20 left-1/2 top-16 -translate-x-1/2 rounded bg-black/75 px-2 py-1 text-white">
           <SyntaxStatus progress={syntax.progress} retry={syntax.retry} />
         </div>
@@ -497,9 +508,6 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
           <div className="m-auto max-w-full">{watchLine}</div>
         </div>
       )}
-      {docked && <div className="flex min-h-8 shrink-0 items-center justify-center bg-page px-3 text-mute">
-        <SyntaxStatus progress={syntax.progress} retry={syntax.retry} />
-      </div>}
       <WatchShadowOverlay docked={docked} shadow={shadow} showBottom={showBottom} hasTarget={!!target} />
 
       <WatchControls
@@ -507,11 +515,15 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
         isSaved={isSaved} hasTarget={!!target} loopOn={loop.loopOn} loopTimes={loop.times} full={full}
         onSeek={sec => { resetCondensedGuard(condensedGuard.current); seek(sec); }} onSave={save} onReplay={replay} onTogglePlay={togglePlay}
         onToggleLoop={onToggleLoop} onToggleFull={toggleFull} prefs={prefs} setPrefs={setPrefs}
-        toggleAutoPause={toggleAutoPause} toggleBilingual={toggleBilingual} syntax={dictLang === 'de' ? syntax : undefined} onGermanOnly={showGermanOnly} resetSyntaxBox={() => saveSyntaxBox(null)} syntaxDisplay={syntaxDisplay} onSyntaxDisplay={updateSyntaxDisplay} speed={speed} setSpeed={setSpeed}
+        toggleAutoPause={toggleAutoPause} toggleBilingual={toggleBilingual} syntax={dictLang === 'de' ? syntax : undefined} onGermanOnly={showGermanOnly} openSyntaxOptions={() => setSyntaxOptions(true)} syntaxDisplay={syntaxDisplay} onSyntaxDisplay={updateSyntaxDisplay} speed={speed} setSpeed={setSpeed}
         ankiReady={ankiReady} ankiIdle={ankiStatus === 'idle'} toAnki={toAnki}
         onAskTutor={tutorReady ? openWatchTutor : undefined} maskItems={[...snap.items, ...maskItems]} keyOf={key} legend={legend}
       />
       </div>
+
+      {syntax.estimate && <SyntaxEstimateDialog estimate={syntax.estimate} confirm={syntax.confirm} cancel={syntax.cancel} />}
+      {syntaxOptions && <WatchSyntaxOptions display={syntaxDisplay} update={updateSyntaxDisplay}
+        palette={syntax.palette} onPalette={syntax.setPalette} reset={() => saveSyntaxBox(null)} close={() => setSyntaxOptions(false)} />}
 
       <WatchOverlays
         record={liveRecord} dictLang={dictLang} lines={lines} curAt={cur.at} prefs={prefs} listPct={listPct}
