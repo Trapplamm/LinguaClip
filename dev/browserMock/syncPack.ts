@@ -18,7 +18,7 @@ import {
 } from './helpers';
 import { checkClipName } from './sync';
 
-const REKEY_KINDS = ['words', 'cloze', 'breakdown', 'segments', 'levels', 'trans', 'keywords', 'phrases', 'topics'];
+const REKEY_KINDS = ['words', 'cloze', 'breakdown', 'segments', 'levels', 'trans', 'keywords', 'phrases', 'topics', 'syntax'];
 
 export async function handleSyncPack(cmd: string, args: Args): Promise<unknown> {
   switch (cmd) {

@@ -11,6 +11,7 @@ import type { SyncClipsRuntime } from './syncPack';
 import type { NeededClip } from './syncTypes';
 import { getTransSyncMerger, inspectTransCache, mergeTransCacheRaw } from './transCache';
 
+// Syntax is filled incrementally and stays local until WebDAV supports a per-line merge for it.
 const SYNC_CACHE_KINDS = ['trans', 'breakdown', 'cloze', 'keywords', 'phrases', 'levels', 'segments'] as const;
 const IMMUTABLE_CACHE_KINDS = ['breakdown', 'cloze', 'keywords', 'phrases', 'levels', 'segments'] as const;
 const IMMUTABLE_CACHE_KIND_SET = new Set<string>(IMMUTABLE_CACHE_KINDS);
