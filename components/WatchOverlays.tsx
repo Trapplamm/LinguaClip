@@ -18,6 +18,8 @@ import type { WordSaveOutcome } from '../utils/storyStudio';
 import { SPEEDS } from '../utils/speedPref';
 import { formatTimeCode, type WatchPrefs, type WatchSubs } from '../utils/storage';
 
+type SyntaxMenu = Pick<ReturnType<typeof import('../hooks/useSyntax').useSyntax>, 'enabled' | 'toggle' | 'palette' | 'setPalette'>;
+
 const SUBS: WatchSubs[] = ['show', 'blur', 'hide'];
 
 export const WatchMoreMenu: React.FC<{
@@ -25,6 +27,8 @@ export const WatchMoreMenu: React.FC<{
   setPrefs: (patch: Partial<WatchPrefs>) => void;
   toggleAutoPause: () => void;
   toggleBilingual: () => void;
+  syntax?: SyntaxMenu;
+  onGermanOnly?: () => void;
   speed: number;
   setSpeed: (s: number) => void;
   loopTimes: LoopTimes;
@@ -37,7 +41,7 @@ export const WatchMoreMenu: React.FC<{
   keyOf: (id: string) => string;
   legend: [string, string][];
 }> = ({
-  prefs, setPrefs, toggleAutoPause, toggleBilingual, speed, setSpeed, loopTimes,
+  prefs, setPrefs, toggleAutoPause, toggleBilingual, syntax, onGermanOnly, speed, setSpeed, loopTimes,
   ankiReady, ankiIdle, hasTarget, toAnki, onAskTutor, maskItems, keyOf, legend,
 }) => {
   const t = useT();
@@ -51,7 +55,15 @@ export const WatchMoreMenu: React.FC<{
       className="w-[280px]"
       items={[
         { label: onOff(t('watch.autoPause'), prefs.autoPause), title: withKey(t('watch.autoPauseTitle'), keyOf('autoPause')), onClick: toggleAutoPause },
-        { label: onOff(t('watch.bilingual'), prefs.watchTrans), onClick: toggleBilingual },
+        { label: onOff(t('watch.bilingual'), prefs.watchTrans && !syntax?.enabled), onClick: toggleBilingual },
+        ...(syntax && onGermanOnly ? [
+          { label: onOff(t('syntax.germanOnly'), !syntax.enabled && !prefs.watchTrans), onClick: onGermanOnly },
+          { label: onOff(t('syntax.watch'), syntax.enabled), onClick: syntax.toggle },
+        ] : []),
+        ...(syntax?.enabled ? [
+          { label: onOff(t('syntax.grammar'), syntax.palette === 'grammar'), onClick: () => syntax.setPalette('grammar') },
+          { label: onOff(t('syntax.sequence'), syntax.palette === 'sequence'), onClick: () => syntax.setPalette('sequence') },
+        ] : []),
         { label: onOff(t('watch.list'), prefs.list), onClick: () => setPrefs({ list: !prefs.list }) },
         { label: onOff(t('watch.pin'), prefs.pin), onClick: () => setPrefs({ pin: !prefs.pin }) },
         ...(onAskTutor ? [{ label: t('tutor.askBtn'), title: keyOf('tutor'), disabled: !hasTarget, onClick: onAskTutor }] : []),
@@ -131,6 +143,8 @@ export const WatchControls: React.FC<{
   setPrefs: (patch: Partial<WatchPrefs>) => void;
   toggleAutoPause: () => void;
   toggleBilingual: () => void;
+  syntax?: SyntaxMenu;
+  onGermanOnly?: () => void;
   speed: number;
   setSpeed: (s: number) => void;
   ankiReady: boolean;
@@ -143,7 +157,7 @@ export const WatchControls: React.FC<{
 }> = ({
   showBottom, time, duration, playing, recording, isSaved, hasTarget, loopOn, loopTimes, full,
   onSeek, onSave, onReplay, onTogglePlay, onToggleLoop, onToggleFull,
-  prefs, setPrefs, toggleAutoPause, toggleBilingual, speed, setSpeed,
+  prefs, setPrefs, toggleAutoPause, toggleBilingual, syntax, onGermanOnly, speed, setSpeed,
   ankiReady, ankiIdle, toAnki, onAskTutor, maskItems, keyOf, legend,
 }) => {
   const t = useT();
@@ -188,7 +202,7 @@ export const WatchControls: React.FC<{
             {full ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
           </Btn>
           <WatchMoreMenu
-            prefs={prefs} setPrefs={setPrefs} toggleAutoPause={toggleAutoPause} toggleBilingual={toggleBilingual}
+            prefs={prefs} setPrefs={setPrefs} toggleAutoPause={toggleAutoPause} toggleBilingual={toggleBilingual} syntax={syntax} onGermanOnly={onGermanOnly}
             speed={speed} setSpeed={setSpeed} loopTimes={loopTimes} ankiReady={ankiReady} ankiIdle={ankiIdle}
             hasTarget={hasTarget} toAnki={toAnki} onAskTutor={onAskTutor} maskItems={maskItems} keyOf={keyOf} legend={legend}
           />

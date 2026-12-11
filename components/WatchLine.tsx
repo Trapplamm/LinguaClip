@@ -7,6 +7,8 @@ import { getGloss, getLooked, lookedKey, useLookedVersion } from '../utils/readL
 import { getVocabMarks, type WatchSubs } from '../utils/storage';
 import { ensureVocabLoaded, getVocabMarkKindAutoSync, useVocabVersion } from '../utils/vocabBrain';
 import { bareWord } from './BlurLine';
+import { SyntaxChunks } from './SyntaxChunks';
+import type { SyntaxLine, SyntaxPalette } from '../utils/syntaxCache';
 import { usePhraseDrag } from '../hooks/usePhraseDrag';
 
 // Watch mode's subtitle, laid over the picture. Shown: every word looks up on a
@@ -18,13 +20,15 @@ const WatchLine: React.FC<{
   ja: boolean; // the video is Japanese: words are keyed as the reader keyed them
   text: string;
   trans?: string | null;
+  syntax?: SyntaxLine | null;
+  palette?: SyntaxPalette;
   subs: WatchSubs;
   revealed: boolean;
   onReveal: () => void;
   onWord: (word: string) => void; // a word, or a phrase dragged across
   onPress?: () => void; // a word pressed: the page pauses, so the line stays put while dragging
   onCancel?: () => void; // let go outside the line: nothing looked up
-}> = ({ videoId, ja, text, trans, subs, revealed, onReveal, onWord, onPress, onCancel }) => {
+}> = ({ videoId, ja, text, trans, syntax, palette = 'grammar', subs, revealed, onReveal, onWord, onPress, onCancel }) => {
   const t = useT();
   const jaVersion = useJaVersion();
   const lookedVersion = useLookedVersion();
@@ -61,16 +65,18 @@ const WatchLine: React.FC<{
   if (subs === 'hide' && !revealed) {
     return (
       <button type="button" onClick={e => { e.currentTarget.blur(); onReveal(); }} title={t('watch.showLine')} aria-label={t('watch.showLine')}
-        className="press px-4 py-1 rounded-full bg-black/40 text-white/70 text-xl tracking-[0.3em] hover:bg-black/60">···</button>
+        className="pointer-events-auto press px-4 py-1 rounded-full bg-black/40 text-white/70 text-xl tracking-[0.3em] hover:bg-black/60">···</button>
     );
   }
   if (subs === 'blur' && !revealed) {
     return (
-      <button type="button" onClick={e => { e.currentTarget.blur(); onReveal(); }} title={t('watch.showLine')} aria-label={t('watch.showLine')} className={`${box} press`}>
+      <button type="button" onClick={e => { e.currentTarget.blur(); onReveal(); }} title={t('watch.showLine')} aria-label={t('watch.showLine')} className={`${box} pointer-events-auto press`}>
         <span className="block blur-[7px] select-none" aria-hidden>{text}</span>
       </button>
     );
   }
+  if (syntax) return <SyntaxChunks line={syntax} text={text} videoId={videoId} palette={palette} onWord={onWord} onPress={onPress} onCancel={onCancel} centered />;
+
   return (
     <div className={box} data-lookup-line>
       <div>
@@ -89,7 +95,7 @@ const WatchLine: React.FC<{
               ?? (vMark === 'listenMissed' ? t('vocab.listenMissedHint') : vMark === 'learning' ? t('vocab.learningHint') : t('common.lookup'));
             return word ? (
               <button key={i} type="button" {...bind(i)} onClick={e => { e.currentTarget.blur(); onWord(word); }} title={tip}
-                className={`inline rounded px-0.5 hover:bg-white/25 ${inSel(i) ? 'bg-white/25' : ''} ${underlineCls}`}>{tk.value}</button>
+                className={`pointer-events-auto inline rounded px-0.5 hover:bg-white/25 ${inSel(i) ? 'bg-white/25' : ''} ${underlineCls}`}>{tk.value}</button>
             ) : <span key={i}>{tk.value}</span>;
           }
           if (tk.type === TokenType.SPACE) return <span key={i}> </span>;

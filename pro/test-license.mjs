@@ -38,7 +38,7 @@ await build({
   plugins: [{
     name: 'stubs',
     setup(b) {
-      b.onLoad({ filter: /pro\/license\.ts$/ }, a => ({ contents: readFileSync(a.path, 'utf8').replace(/const PUBLIC_KEY = '[^']+'/, `const PUBLIC_KEY = '${PUB}'`), loader: 'ts' }));
+      b.onLoad({ filter: /pro[\\/]license\.ts$/ }, a => ({ contents: readFileSync(a.path, 'utf8').replace(/const PUBLIC_KEY = '[^']+'/, `const PUBLIC_KEY = '${PUB}'`), loader: 'ts' }));
       b.onResolve({ filter: /utils\/desktop$|utils\/i18n$|^@tauri-apps\/plugin-http$/ }, a => ({ path: a.path, namespace: 'stub' }));
       b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: `
         export const openExternal = async () => {};

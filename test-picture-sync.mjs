@@ -102,7 +102,7 @@ const desktopStub = {
   name: 'desktop-stub',
   setup(b) {
     b.onResolve({ filter: /\/desktop(\.ts)?$/ }, args => {
-      if (args.importer.includes('mobile/')) return { path: 'mobile-desktop-stub', namespace: 'stub' };
+      if (/(?:^|[\\/])mobile[\\/]/.test(args.importer)) return { path: 'mobile-desktop-stub', namespace: 'stub' };
       return { path: 'desktop-stub', namespace: 'stub' };
     });
     b.onLoad({ filter: /^desktop-stub$/, namespace: 'stub' }, () => ({

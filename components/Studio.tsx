@@ -7,6 +7,8 @@ import { useBreakdown } from '../hooks/useBreakdown';
 import { useCachedTrans } from '../hooks/useCachedTrans';
 import { Btn, MenuItem } from './ui';
 import DictationLine from './DictationLine';
+import { prepareSyntax } from '@pro';
+import { useSyntax } from '../hooks/useSyntax';
 import { JaBanner } from './JaSetup';
 import BlurLine from './BlurLine';
 import Transport from './Transport';
@@ -210,6 +212,9 @@ const Studio: React.FC = () => {
   const feedbackTrans = mode === PracticeMode.FEEDBACK && watchTrans && lineIndex >= 0 ? cachedTrans?.[lineIndex] ?? null : null;
 
   const dictLang = useMemo(() => resolveDictLang(videoLang, lineTexts), [videoLang, lineTexts]);
+  const syntaxAvailable = dictLang === 'de' && !isBlur;
+  const syntax = useSyntax(prepareSyntax, videoId, lineTexts, syntaxAvailable, syntaxAvailable && mode === PracticeMode.FEEDBACK);
+  const syntaxLine = syntax.lines?.[lineIndex];
   const { def, lookup, explain, closeDef } = useLookup(dictLang, currentSub?.text ?? '', aroundOf(fullSubtitles, lineIndex));
   const [tutorTarget, setTutorTarget] = useState<TutorTarget | null>(null);
   const tutorReady = canAskTutor();
@@ -417,14 +422,21 @@ const Studio: React.FC = () => {
                     timedWords={timedWords}
                     onLookup={lookup}
                     extra={offerBtn}
-                    inputExtra={bdBtn}
+                    inputExtra={<>{bdBtn}{dictLang === 'de' && (
+                      <Btn type="button" size="sm" tone={syntax.enabled ? 'ink' : 'white'} aria-pressed={syntax.enabled} onClick={syntax.toggle}>
+                        {t('syntax.hints')}
+                      </Btn>
+                    )}</>}
+                    syntax={syntaxLine}
+                    syntaxPalette={syntax.palette}
+                    videoId={videoId}
                     onResult={o => {
                       if (!o.correct) { record('wrong'); growth.noteMissed(currentSub.id); if (dictLang) void recordVocabListenMissed(dictLang, currentSub.text).catch(console.error); }
                       else if (o.helped) { record('peek'); growth.noteMissed(currentSub.id); if (dictLang) void recordVocabListenMissed(dictLang, currentSub.text).catch(console.error); }
                       else if (dictLang) void recordVocabListenKnown(dictLang, currentSub.text).catch(console.error);
                     }}
                   />
-                  {feedbackTrans && (
+                  {feedbackTrans && !syntaxLine && (
                     <p data-studio-trans className="max-w-2xl text-sm text-mute leading-relaxed fade-in">
                       {feedbackTrans}
                     </p>

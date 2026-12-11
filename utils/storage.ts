@@ -30,6 +30,17 @@ export const formatTimeCode = (seconds: number): string => {
   return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 };
 
+const SYNTAX_PALETTE_KEY = 'linguaclip_syntax_palette';
+
+export function getSyntaxPalette(): import('./syntaxCache').SyntaxPalette {
+  try { if (localStorage.getItem(SYNTAX_PALETTE_KEY) === 'sequence') return 'sequence'; } catch { /* storage unavailable */ }
+  return 'grammar';
+}
+
+export function setSyntaxPalette(palette: import('./syntaxCache').SyntaxPalette): void {
+  try { localStorage.setItem(SYNTAX_PALETTE_KEY, palette); } catch { /* storage unavailable */ }
+}
+
 // --- Practice Config Storage ---
 
 // A practice session should have an end you can see from the start: four

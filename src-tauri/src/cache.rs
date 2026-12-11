@@ -10,7 +10,7 @@ pub(crate) fn valid_id(id: &str) -> bool {
 }
 
 pub(crate) fn valid_kind(kind: &str) -> bool {
-  kind == "words" || kind == "cloze" || kind == "breakdown" || kind == "segments" || kind == "levels" || kind == "trans" || kind == "keywords" || kind == "phrases" || kind == "topics"
+  kind == "words" || kind == "cloze" || kind == "breakdown" || kind == "segments" || kind == "levels" || kind == "trans" || kind == "keywords" || kind == "phrases" || kind == "topics" || kind == "syntax"
 }
 
 fn cache_path(id: &str, kind: &str) -> Result<PathBuf, String> {
@@ -64,6 +64,7 @@ mod tests {
     assert!(valid_kind("segments"));
     assert!(valid_kind("levels"));
     assert!(valid_kind("trans"));
+    assert!(valid_kind("syntax"));
     assert!(valid_kind("keywords"));
     assert!(valid_kind("phrases"));
     assert!(valid_kind("topics"));

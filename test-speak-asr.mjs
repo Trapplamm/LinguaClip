@@ -24,9 +24,9 @@ globalThis.localStorage = {
 const entry = join(tmpdir(), `speak-asr-entry-${process.pid}.ts`);
 const out = join(tmpdir(), `speak-asr-bundle-${process.pid}.mjs`);
 writeFileSync(entry, `
-export * from '${process.cwd()}/utils/speakAsr';
-export * from '${process.cwd()}/utils/desktopMedia';
-export { saveTranscribeConfig } from '${process.cwd()}/utils/transcribeConfig';
+export * from '${process.cwd().replaceAll('\\', '/')}/utils/speakAsr';
+export * from '${process.cwd().replaceAll('\\', '/')}/utils/desktopMedia';
+export { saveTranscribeConfig } from '${process.cwd().replaceAll('\\', '/')}/utils/transcribeConfig';
 `);
 
 const tauriStubPlugin = {

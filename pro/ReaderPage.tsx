@@ -9,6 +9,8 @@ import type { StudyWay } from '../utils/studyWays';
 import { requestOpenBookChapter } from '../utils/importEpub';
 import { isTextOnly, mediaKindOf } from '../utils/mediaKind';
 import ReaderLine from './ReaderLine';
+import { prepareSyntax } from './syntaxPrep';
+import { useSyntax } from '../hooks/useSyntax';
 import { usePhrases } from './ReaderPhrases';
 import ReaderSidebar from './ReaderSidebar';
 import DefinitionPanel, { aiNoteOf } from '../components/DefinitionPanel';
@@ -83,7 +85,9 @@ const ReaderPage: React.FC<{
     if (sec !== activeSec) setSec(activeSec);
   }, [sec, activeSec]);
   const [resumeNote, setResumeNote] = useState(startSec === undefined && !!resumeAt);
-  const dictLang = useMemo(() => resolveDictLang(record.lang, lines.map(l => l.text)), [record.lang, lines]);
+  const syntaxTexts = useMemo(() => lines.map(l => l.text), [lines]);
+  const dictLang = useMemo(() => resolveDictLang(record.lang, syntaxTexts), [record.lang, syntaxTexts]);
+  const syntax = useSyntax(prepareSyntax, record.id, syntaxTexts, dictLang === 'de');
   const { markEngaged, countReadWords } = useReaderLedger({ recordId: record.id, by, lines, sections, dictLang });
   const ja = dictLang === 'ja';
   const jaVersion = useJaVersion();
@@ -244,6 +248,7 @@ const ReaderPage: React.FC<{
         {hasMedia && <Btn size="sm" tone={autoClip ? 'ink' : 'white'} aria-pressed={autoClip} onClick={() => setAutoClipPref(!autoClip)} title={t('reader.autoClipTitle')}>{t(autoClip ? 'reader.autoClipOn' : 'reader.autoClipOff')}</Btn>}
         {ja && <Btn size="sm" tone={kana ? 'ink' : 'white'} aria-pressed={kana} onClick={() => setKanaPref(!kana)}>{t(kana ? 'reader.kanaOn' : 'reader.kanaOff')}</Btn>}
         {hasTrans && <Btn size="sm" tone={allT ? 'ink' : 'white'} aria-pressed={allT} onClick={() => { if (!allT) askTrans(); setAllT(!allT); setOpenT(new Set()); }}>{t(allT ? 'reader.transAllOn' : 'reader.transAll')}</Btn>}
+        {dictLang === 'de' && <Btn size="sm" tone={syntax.enabled ? 'ink' : 'white'} aria-pressed={syntax.enabled} onClick={syntax.toggle}>{t('syntax.reader')}</Btn>}
         <Btn tone="accent" onClick={leave}>{t('reader.done')}</Btn>
       </header>
 
@@ -283,6 +288,7 @@ const ReaderPage: React.FC<{
                 )}
                 {s.subtitles.map(line => (
                   <ReaderLine key={line.id} line={line} ja={ja} jaVersion={jaVersion} kana={kana} looked={looked}
+                    syntax={syntax.lines?.[indexOf.get(line.id)!]} syntaxPalette={syntax.palette} videoId={record.id}
                     playing={playingId === line.id} saved={savedIds.has(line.id)} hasTrans={hasTrans} canTranslate={hasAi} transOpen={allT !== openT.has(line.id)}
                     transText={trans?.[indexOf.get(line.id)!] ?? null} transPending={transBusy}
                     onWord={onWord} onListen={listenLine} onView={hasMedia ? onView : undefined} onTrans={toggleTrans} onSave={onSave} marks={phrases.marks.get(line.id)}

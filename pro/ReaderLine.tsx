@@ -11,6 +11,8 @@ import { useT } from '../utils/i18n';
 import { aiRouter } from '../utils/aiConfig';
 import { shouldShowLineTrans } from '../utils/transCache';
 import { usePhraseDrag } from '../hooks/usePhraseDrag';
+import { SyntaxChunks } from '../components/SyntaxChunks';
+import type { SyntaxLine, SyntaxPalette } from '../utils/syntaxCache';
 
 // One subtitle line in the reader: its time, its words (each looks up on a click,
 // the ones looked up before underlined), furigana over the kanji when on, and on
@@ -35,6 +37,9 @@ const ReaderLine: React.FC<{
   transOpen: boolean;
   transText: string | null;
   transPending: boolean;
+  syntax?: SyntaxLine | null;
+  syntaxPalette?: SyntaxPalette;
+  videoId?: string;
   onWord: (word: string, line: Subtitle) => void;
   onListen: (line: Subtitle) => void;
   onView?: (line: Subtitle) => void;
@@ -51,7 +56,7 @@ const ReaderLine: React.FC<{
   onEditLine?: (line: Subtitle) => void;
 }> = ({
   line, ja, jaVersion, kana, looked, playing, saved, hasTrans, canTranslate, transOpen, transText, transPending,
-  onWord, onListen, onView, onTrans, onSave, onPick, marks,
+  syntax, syntaxPalette = 'grammar', videoId, onWord, onListen, onView, onTrans, onSave, onPick, marks,
   simplifyOpen, simplifiedText, simplifyPending, simplifyFailed, onSimplify, onAskTutor, onEditLine,
 }) => {
   const showTrans = shouldShowLineTrans({
@@ -113,7 +118,7 @@ const ReaderLine: React.FC<{
             className={`pt-5 self-stretch text-left text-xs tabular-nums hover:text-accent ${playing ? 'text-accent font-semibold' : 'text-mute'}`}>{formatTimeCode(line.startTime)}</button>
         : <span className={`pt-5 text-xs tabular-nums ${playing ? 'text-accent font-semibold' : 'text-mute'}`}>{formatTimeCode(line.startTime)}</span>}
       <div className="min-w-0">
-        <p className="font-serif text-2xl leading-[2.2] break-words" data-lookup-line>
+        {syntax ? <SyntaxChunks line={syntax} text={line.text} videoId={videoId} palette={syntaxPalette} marks={marks} onWord={word => onWord(word, line)} /> : <p className="font-serif text-2xl leading-[2.2] break-words" data-lookup-line>
           {groups.map((g, gi) => {
             const pieces = piecesOf(g);
             if (!g.word) return <span key={gi}>{pieces}</span>;
@@ -133,7 +138,7 @@ const ReaderLine: React.FC<{
                 className={`inline rounded-md hover:bg-accent-soft ${inSel(gi) ? 'bg-accent-soft' : ''} ${underlineCls}`}>{pieces}</button>
             );
           })}
-        </p>
+        </p>}
         {simplifyOpen && (
           <div data-simplified-line className="mt-0.5 mb-2 px-3 py-2 rounded-lg bg-page border border-line flex items-start gap-2">
             <span className="shrink-0 mt-0.5 px-1.5 py-0.5 rounded bg-shade text-[11px] font-medium text-mute">{t('simplify.label')}</span>

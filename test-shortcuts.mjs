@@ -20,9 +20,9 @@ globalThis.localStorage = {
 const entry = join(tmpdir(), `shortcuts-entry-${process.pid}.ts`);
 const out = join(tmpdir(), `shortcuts-${process.pid}.mjs`);
 const { writeFileSync } = await import('node:fs');
-writeFileSync(entry, `export * from '${process.cwd()}/utils/shortcutStore';
-export * from '${process.cwd()}/utils/shortcutRules';
-export * from '${process.cwd()}/utils/shortcutActions';`);
+writeFileSync(entry, `export * from '${process.cwd().replaceAll('\\', '/')}/utils/shortcutStore';
+export * from '${process.cwd().replaceAll('\\', '/')}/utils/shortcutRules';
+export * from '${process.cwd().replaceAll('\\', '/')}/utils/shortcutActions';`);
 await build({ entryPoints: [entry], bundle: true, format: 'esm', outfile: out, logLevel: 'error' });
 const { loadCustom, saveCustom, migrateOld, parseCustom, validCombo, refuse, takenBy, typesText, ACTIONS, ACTION, zonesShare } = await import(out);
 

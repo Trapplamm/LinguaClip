@@ -1,5 +1,12 @@
 // English copy for app chrome, dialogs, navigation, home shelf, starter, archive, theme, updates, and supporter.
 export const enCore = {
+  'syntax.germanOnly': 'German subtitles only',
+  'syntax.watch': 'Grammar chunk subtitles',
+  'syntax.reader': 'Grammar chunks',
+  'syntax.hints': 'Chunk and grammar hints',
+  'syntax.palette': 'Chunk colors',
+  'syntax.grammar': 'Grammar roles',
+  'syntax.sequence': 'Chunk order',
   'dialog.ok': 'OK',
   'dialog.confirm': 'Confirm',
   'dialog.cancel': 'Cancel',

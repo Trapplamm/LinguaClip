@@ -3,6 +3,8 @@ import { ArrowLeft, Play } from 'lucide-react';
 import { Subtitle, VideoRecord } from '../types';
 import { Stamp, useToast } from './ui';
 import WatchLine from './WatchLine';
+import { prepareSyntax } from '@pro';
+import { useSyntax } from '../hooks/useSyntax';
 import { type Looked } from './WatchSummary';
 import { aiNoteOf } from './DefinitionPanel';
 import SubtitleMask, { useMaskMenu } from './SubtitleMask';
@@ -115,6 +117,7 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
   // --- Lookup & Playback ---
   // Clock check (rAF + video timeupdate) tracks the current line and handles line-end loop / auto-pause.
   const dictLang = useMemo(() => resolveDictLang(record.lang, lineTexts), [record.lang, lineTexts]);
+  const syntax = useSyntax(prepareSyntax, record.id, lineTexts, dictLang === 'de');
   useEffect(() => { settleSplits(record.id, lineTexts).catch(() => {}); }, [record.id, lineTexts]); // words, and the reader's marks on them
   const { def, lookup, explain, closeDef } = useLookup(dictLang, shown?.text ?? '');
   const loop = useWatchLoop();
@@ -258,10 +261,15 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
   };
   const { arm: armTransHint } = useWatchTransHint({ recordId: record.id, enabled: prefs.watchTrans, loaded: transLoaded, cachedTrans, totalLines: lineTexts.length, say });
   const toggleBilingual = () => {
+    if (syntax.enabled) {
+      syntax.disable();
+      if (prefs.watchTrans) return;
+    }
     const next = !prefs.watchTrans;
     if (next) armTransHint();
     setPrefs({ watchTrans: next });
   };
+  const showGermanOnly = () => { syntax.disable(); setPrefs({ watchTrans: false }); };
   const keepWord = async (word: string, definition: string, example: string, ai: string) => {
     const l = lookLine.current;
     if (!l) return 'saved' as const;
@@ -450,8 +458,9 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
 
       {/* The subtitle rides above the controls (and shadowing bar when enabled) */}
       {shown && (
-        <div data-watch-line className="absolute z-20 inset-x-0 px-6 flex justify-center pointer-events-none [&>*]:pointer-events-auto text-center transition-[bottom] duration-200" style={{ bottom: showBottom ? (shadow.enabled ? 196 : 132) : (shadow.enabled ? 108 : 44) }}>
+        <div data-watch-line className="absolute z-20 inset-x-0 px-6 flex justify-center pointer-events-none text-center transition-[bottom] duration-200" style={{ bottom: showBottom ? (shadow.enabled ? 196 : 132) : (shadow.enabled ? 108 : 44) }}>
           <WatchLine key={shown.id} videoId={record.id} ja={dictLang === 'ja'} text={shown.text}
+            syntax={syntax.lines?.[cur.at]} palette={syntax.palette}
             trans={prefs.watchTrans ? cachedTrans?.[cur.at] ?? null : null}
             subs={prefs.subs} revealed={revealed === shown.id}
             onReveal={() => setRevealed(shown.id)} onWord={w => onWord(w, shown)} onPress={pauseForLookup} onCancel={unpause} />
@@ -464,7 +473,7 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
         isSaved={isSaved} hasTarget={!!target} loopOn={loop.loopOn} loopTimes={loop.times} full={full}
         onSeek={sec => { resetCondensedGuard(condensedGuard.current); seek(sec); }} onSave={save} onReplay={replay} onTogglePlay={togglePlay}
         onToggleLoop={onToggleLoop} onToggleFull={toggleFull} prefs={prefs} setPrefs={setPrefs}
-        toggleAutoPause={toggleAutoPause} toggleBilingual={toggleBilingual} speed={speed} setSpeed={setSpeed}
+        toggleAutoPause={toggleAutoPause} toggleBilingual={toggleBilingual} syntax={dictLang === 'de' ? syntax : undefined} onGermanOnly={showGermanOnly} speed={speed} setSpeed={setSpeed}
         ankiReady={ankiReady} ankiIdle={ankiStatus === 'idle'} toAnki={toAnki}
         onAskTutor={tutorReady ? openWatchTutor : undefined} maskItems={[...snap.items, ...maskItems]} keyOf={key} legend={legend}
       />

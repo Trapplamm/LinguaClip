@@ -2,6 +2,13 @@
 import type { enCore } from '../en/core';
 
 export const zhCore: Record<keyof typeof enCore, string> = {
+  'syntax.germanOnly': '纯德文字幕',
+  'syntax.watch': '意群语法字幕',
+  'syntax.reader': '意群语法色块',
+  'syntax.hints': '意群与语法提示',
+  'syntax.palette': '意群配色',
+  'syntax.grammar': '按语法成分',
+  'syntax.sequence': '按意群顺序',
   'dialog.ok': '好的',
   'dialog.confirm': '确认',
   'dialog.cancel': '取消',
