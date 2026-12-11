@@ -412,8 +412,8 @@ const Home: React.FC<HomeProps> = ({ onResume, onOtherWay, onEmptyChange, addAsk
     }))} />
   ) : null;
 
-  const todayBarWith = (right?: React.ReactNode) => (
-    <TodayBar lead={allRecords.find(v => !v.importJob && !isPictureGenPending(v) && !finished(v))} records={allRecords} vocabPcts={vocabPcts} mode={cardMode} onResume={v => onResume(v, lastMode(v))} onChanged={loadVideos} right={right} />
+  const todayBarWith = (right?: React.ReactNode, panel = false) => (
+    <TodayBar lead={allRecords.find(v => !v.importJob && !isPictureGenPending(v) && !finished(v))} records={allRecords} vocabPcts={vocabPcts} mode={cardMode} onResume={v => onResume(v, lastMode(v))} onChanged={loadVideos} right={right} panel={panel} />
   );
 
   const layoutProps: HomeLayoutProps = {
@@ -472,15 +472,13 @@ const Home: React.FC<HomeProps> = ({ onResume, onOtherWay, onEmptyChange, addAsk
       ) : (
         <>
           {/* One stable mount for every layout and the empty-filter state: a review started from it must survive a sync that changes what is shown. */}
-          <div className={homeLayout === 'grouped' ? 'max-w-[920px] mx-auto' : ''}>
-            {todayBarWith(homeLayout === 'workbench' && entries.length > 0 ? undefined : filterSeg)}
-          </div>
+          {(homeLayout !== 'grouped' || entries.length === 0) && todayBarWith(homeLayout === 'workbench' && entries.length > 0 ? undefined : filterSeg)}
           {entries.length === 0 ? (
           <HomeEmpty kind={activeFilter === 'podcast' ? 'podcast' : activeFilter === 'article' ? 'article' : activeFilter === 'image' ? 'picture' : 'video'}
             onAddLocal={() => setAdding({ path: null })} onAddPicture={pictureWordsOn ? () => homePic.openAddPicture(null) : undefined} onAddArticle={() => setAddingArticle(true)} onAddEpub={epubSupported() ? () => { handleImportEpub().catch(console.error); } : undefined}
             podcastPicker={PodcastPicker ? <PodcastPicker onOpen={r => onResume(r, lastMode(r))} /> : null} onOpenStarter={r => onResume(r, lastMode(r))} />
           ) : (
-            <LayoutView {...layoutProps} />
+            homeLayout === 'grouped' ? <HomeGroupedView {...layoutProps} today={todayBarWith(undefined, true)} /> : <LayoutView {...layoutProps} />
           )}
         </>
       )}

@@ -358,7 +358,7 @@ const DictationLine: React.FC<Props> = ({ targetText, mode, onComplete, onStartI
           })}
         </p>
 
-        {syntax && <SyntaxChunks line={syntax} text={targetText} videoId={videoId} palette={syntaxPalette} onWord={onLookup}
+        {syntax && <SyntaxChunks line={syntax} text={targetText} videoId={videoId} palette={syntaxPalette} onWord={onLookup} reading
           wrong={new Set(wordTokens.flatMap((token, i) => wrong.has(token.index) ? [i] : []))} centered />}
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
           <span className="text-[13px] text-mute">{inputs.some((w, i) => isBlank(i) && w.trim()) ? t('dictation.score', { right: typed - wrong.size, total: typed }) : t('dictation.revealed')}</span>
@@ -402,7 +402,7 @@ const DictationLine: React.FC<Props> = ({ targetText, mode, onComplete, onStartI
           return (
             <span key={g.key} className="relative inline-flex items-baseline">
               {/* The slot grows with what you type; once the word is right it shrinks to fit, so the line reads like prose. */}
-              <span className="inline-grid" style={{ minWidth: ok ? 0 : `${slotEm(tk.value) + 0.3}em`, backgroundColor: syntaxStyle ? syntaxTint(syntaxTone(syntaxPalette, syntaxStyle.role, syntaxStyle.chunkIndex), 0.14) : undefined }}>
+              <span className="inline-grid rounded-t-md px-1" style={{ minWidth: ok ? 0 : `${slotEm(tk.value) + 0.3}em`, backgroundColor: syntaxStyle ? syntaxTint(syntaxTone(syntaxPalette, syntaxStyle.role, syntaxStyle.chunkIndex), 0.14) : undefined }}>
                 <input
                   ref={el => { refs.current[i] = el; }}
                   type="text"

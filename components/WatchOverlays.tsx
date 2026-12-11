@@ -22,9 +22,9 @@ import { type WatchSyntaxDisplay, formatTimeCode, type WatchPrefs, type WatchSub
 
 type SyntaxMenu = Pick<ReturnType<typeof import('../hooks/useSyntax').useSyntax>, 'enabled' | 'toggle' | 'palette' | 'setPalette'>;
 
-export function WatchSyntaxOptions({ display, update, palette, onPalette, reset, close }: {
+export function WatchSyntaxOptions({ display, update, palette, onPalette, docked, scale, onScale, reset, close }: {
   display: WatchSyntaxDisplay; update: (patch: Partial<WatchSyntaxDisplay>) => void;
-  palette: SyntaxPalette; onPalette: (palette: SyntaxPalette) => void; reset: () => void; close: () => void;
+  palette: SyntaxPalette; onPalette: (palette: SyntaxPalette) => void; docked: boolean; scale: number; onScale: (scale: number) => void; reset: () => void; close: () => void;
 }) {
   const t = useT();
   return (
@@ -37,6 +37,16 @@ export function WatchSyntaxOptions({ display, update, palette, onPalette, reset,
         <Seg value={palette} onChange={onPalette}
           options={(['grammar', 'sequence'] as const).map(value => ({ value, label: t(`syntax.${value}`) }))} />
       </div>
+      <label className="mt-4 block text-sm">
+        <span className="flex justify-between gap-3">{t('syntax.size')} <output>{scale.toFixed(2)}×</output></span>
+        <input type="range" min={0.8} max={1.8} step={0.05} className="mt-1 w-full accent-accent" value={scale} onChange={e => onScale(e.currentTarget.valueAsNumber)} />
+      </label>
+      <label className="mt-3 block text-sm">
+        <span className="flex justify-between gap-3">{t('syntax.verticalOffset')} <output>{Math.round(docked ? display.dockY : display.overlayOffset)} px</output></span>
+        <input type="range" min={docked ? -56 : -96} max={docked ? 56 : 96} className="mt-1 w-full accent-accent"
+          value={docked ? display.dockY : display.overlayOffset}
+          onChange={e => update(docked ? { dockY: e.currentTarget.valueAsNumber } : { overlayOffset: e.currentTarget.valueAsNumber })} />
+      </label>
       <div className="mt-5 flex flex-wrap justify-between gap-2">
         <Btn size="sm" flat onClick={reset}>{t('syntax.resetBox')}</Btn>
         <Btn size="sm" tone="ink" onClick={close}>{t('dialog.ok')}</Btn>

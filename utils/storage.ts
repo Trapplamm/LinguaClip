@@ -32,13 +32,18 @@ export const formatTimeCode = (seconds: number): string => {
 
 const WATCH_SYNTAX_LAYOUT_KEY = 'linguaclip_watch_syntax_layout';
 export type WatchSyntaxLayout = 'auto' | 'dock' | 'overlay';
-export type WatchSyntaxDisplay = { layout: WatchSyntaxLayout; locked: boolean };
+export type WatchSyntaxDisplay = { layout: WatchSyntaxLayout; locked: boolean; dockHeight: number; dockX: number; dockY: number; dockScale: number; overlayScale: number; overlayOffset: number };
+export const DEFAULT_WATCH_SYNTAX_DISPLAY: WatchSyntaxDisplay = { layout: 'auto', locked: true, dockHeight: 164, dockX: 0, dockY: 0, dockScale: 1.1, overlayScale: 1.1, overlayOffset: 0 };
 
 export function getWatchSyntaxDisplay(): WatchSyntaxDisplay {
   try {
     const saved = JSON.parse(localStorage.getItem(WATCH_SYNTAX_LAYOUT_KEY) ?? 'null');
-    return { layout: saved?.layout === 'dock' || saved?.layout === 'overlay' ? saved.layout : 'auto', locked: saved?.locked !== false };
-  } catch { return { layout: 'auto', locked: true }; }
+    const number = (key: 'dockHeight' | 'dockX' | 'dockY' | 'dockScale' | 'overlayScale' | 'overlayOffset', min: number, max: number) =>
+      Number.isFinite(saved?.[key]) ? Math.max(min, Math.min(max, saved[key])) : DEFAULT_WATCH_SYNTAX_DISPLAY[key];
+    return { layout: saved?.layout === 'dock' || saved?.layout === 'overlay' ? saved.layout : 'auto', locked: saved?.locked !== false,
+      dockHeight: number('dockHeight', 104, 360), dockX: number('dockX', -25, 25), dockY: number('dockY', -56, 56),
+      dockScale: number('dockScale', 0.8, 1.8), overlayScale: number('overlayScale', 0.8, 1.8), overlayOffset: number('overlayOffset', -96, 96) };
+  } catch { return DEFAULT_WATCH_SYNTAX_DISPLAY; }
 }
 
 export function saveWatchSyntaxDisplay(value: WatchSyntaxDisplay): void {
@@ -47,13 +52,13 @@ export function saveWatchSyntaxDisplay(value: WatchSyntaxDisplay): void {
 
 const WATCH_SYNTAX_BOX_KEY = 'linguaclip_watch_syntax_box';
 export type WatchSyntaxBox = { xPct: number; yPct: number; scale: number };
-export const DEFAULT_WATCH_SYNTAX_BOX: WatchSyntaxBox = { xPct: 50, yPct: 100, scale: 1 };
+export const DEFAULT_WATCH_SYNTAX_BOX: WatchSyntaxBox = { xPct: 50, yPct: 100, scale: 1.1 };
 
 export function getWatchSyntaxBox(): WatchSyntaxBox | null {
   try {
     const v = JSON.parse(localStorage.getItem(WATCH_SYNTAX_BOX_KEY) ?? 'null');
     if (v && [v.xPct, v.yPct, v.scale].every(Number.isFinite)) {
-      return { xPct: Math.max(0, Math.min(100, v.xPct)), yPct: Math.max(0, Math.min(100, v.yPct)), scale: Math.max(0.7, Math.min(1.8, v.scale)) };
+      return { xPct: Math.max(0, Math.min(100, v.xPct)), yPct: Math.max(0, Math.min(100, v.yPct)), scale: Math.max(0.8, Math.min(1.8, v.scale)) };
     }
   } catch { /* storage unavailable or invalid */ }
   return null;

@@ -24,7 +24,8 @@ const TodayBar: React.FC<{
   onResume: (v: VideoRecord) => void;
   onChanged?: () => void;
   right?: React.ReactNode;
-}> = ({ lead, records, vocabPcts, mode, onResume, onChanged, right }) => {
+  panel?: boolean;
+}> = ({ lead, records, vocabPcts, mode, onResume, onChanged, right, panel = false }) => {
   const t = useT();
   const on = getTodayBar();
   const relistenOn = getRelistenOn();
@@ -62,7 +63,7 @@ const TodayBar: React.FC<{
   };
 
   const what = on && due ? [due.line && t(due.line === 1 ? 'home.reviewLineOne' : 'home.reviewLine', { n: due.line }), due.word && t(due.word === 1 ? 'home.reviewWordOne' : 'home.reviewWord', { n: due.word })].filter(Boolean).join(' · ') : '';
-  const hasReviewRow = on && !!due && (!!what || due.cards.some(inReview));
+  const hasReviewRow = on && !!due && (panel || !!what || due.cards.some(inReview));
   const showRows = on && (hasReviewRow || !!dueRelisten || !!comfort);
   if (!showRows && !right && !session) return null;
 
@@ -75,10 +76,10 @@ const TodayBar: React.FC<{
   return (
     <>
       {(showRows || right) && (
-        <div className="mb-5 flex flex-col gap-2.5 min-w-0">
+        <div className={`${panel ? '' : 'mb-5'} flex flex-col gap-2.5 min-w-0`}>
           <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
             {showRows ? (
-              <span className="shrink-0 text-[13px] font-medium text-mute">{t('home.todayLabel')}</span>
+              <span className="shrink-0 text-[13px] font-medium text-mute">{panel ? t('home.todayReview') : t('home.todayLabel')}</span>
             ) : <span />}
             {right}
           </div>
@@ -88,19 +89,19 @@ const TodayBar: React.FC<{
               className="rounded-xl bg-page border border-line divide-y divide-line overflow-hidden"
             >
               {hasReviewRow && (
-                <div className="px-3.5 py-2 flex items-center justify-between gap-3 min-w-0">
+                <div className={`px-3.5 py-2 flex ${panel ? 'flex-wrap' : ''} items-center justify-between gap-3 min-w-0`}>
                   <span className="text-[13px] text-mute truncate">
-                    {what ? t('nav.review') : t('home.todayAllDone')}
+                    {what ? (panel ? what : t('nav.review')) : t('home.todayAllDone')}
                   </span>
                   {what && (
                     <Btn tone="accent" size="sm" onClick={start} className="shrink-0">
-                      <Play size={13} fill="currentColor" /> {t('home.reviewDue', { what })}
+                      <Play size={13} fill="currentColor" /> {panel ? t('home.startReview') : t('home.reviewDue', { what })}
                     </Btn>
                   )}
                 </div>
               )}
               {dueRelisten && (
-                <div className="px-3.5 py-2 flex items-center justify-between gap-3 min-w-0" data-testid="today-relisten-row">
+                <div className={`px-3.5 py-2 flex ${panel ? 'flex-wrap' : ''} items-center justify-between gap-3 min-w-0`} data-testid="today-relisten-row">
                   <div className="flex items-center gap-2 min-w-0 text-[13px]">
                     <RotateCcw size={13} className="shrink-0 text-accent" />
                     <span className="shrink-0 text-mute">{t('relisten.label')}</span>
@@ -118,7 +119,7 @@ const TodayBar: React.FC<{
                 </div>
               )}
               {comfort && (
-                <div className="px-3.5 py-2 flex items-center justify-between gap-3 min-w-0" data-testid="today-comfort-row">
+                <div className={`px-3.5 py-2 flex ${panel ? 'flex-wrap' : ''} items-center justify-between gap-3 min-w-0`} data-testid="today-comfort-row">
                   <div className="flex items-center gap-2 min-w-0 text-[13px]">
                     <span className="shrink-0 text-mute">{t('today.comfortLabel')}</span>
                     <span className="font-medium text-ink truncate" title={comfort.record.displayName}>

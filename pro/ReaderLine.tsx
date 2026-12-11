@@ -31,6 +31,7 @@ const ReaderLine: React.FC<{
   kana: boolean;
   looked: Set<string>;
   playing: boolean;
+  mediaRef?: React.RefObject<HTMLMediaElement | null>;
   saved: boolean;
   hasTrans: boolean; // AI set up, or ready-made / cached translations exist
   canTranslate?: boolean; // optional override for whether AI translation is configured
@@ -39,6 +40,7 @@ const ReaderLine: React.FC<{
   transPending: boolean;
   syntax?: SyntaxLine | null;
   syntaxPalette?: SyntaxPalette;
+  hideSyntaxTranslation?: boolean;
   videoId?: string;
   onWord: (word: string, line: Subtitle) => void;
   onListen: (line: Subtitle) => void;
@@ -55,8 +57,8 @@ const ReaderLine: React.FC<{
   onAskTutor?: (line: Subtitle) => void;
   onEditLine?: (line: Subtitle) => void;
 }> = ({
-  line, ja, jaVersion, kana, looked, playing, saved, hasTrans, canTranslate, transOpen, transText, transPending,
-  syntax, syntaxPalette = 'grammar', videoId, onWord, onListen, onView, onTrans, onSave, onPick, marks,
+  line, ja, jaVersion, kana, looked, playing, mediaRef, saved, hasTrans, canTranslate, transOpen, transText, transPending,
+  syntax, syntaxPalette = 'grammar', hideSyntaxTranslation, videoId, onWord, onListen, onView, onTrans, onSave, onPick, marks,
   simplifyOpen, simplifiedText, simplifyPending, simplifyFailed, onSimplify, onAskTutor, onEditLine,
 }) => {
   const showTrans = shouldShowLineTrans({
@@ -111,14 +113,14 @@ const ReaderLine: React.FC<{
   return (
     <div data-line={line.id} data-playing={playing || undefined}
       style={menuOpen ? undefined : { contentVisibility: 'auto', containIntrinsicSize: 'auto 64px' }}
-      className={`group ${menuOpen ? 'relative z-20 ' : ''}grid ${hasMore ? 'grid-cols-[52px_minmax(0,1fr)_198px]' : 'grid-cols-[52px_minmax(0,1fr)_162px]'} gap-3 items-start px-3 py-1.5 rounded-xl transition-colors
-        ${playing || marks?.some(m => m.hot) ? 'bg-accent-soft' : 'hover:bg-shade focus-within:bg-shade'}`}>
+      className={`group ${menuOpen ? 'relative z-20 ' : ''}grid ${hasMore ? 'grid-cols-[52px_minmax(0,1fr)_198px]' : 'grid-cols-[52px_minmax(0,1fr)_162px]'} gap-3 items-start px-3 py-3 border-l-[3px] rounded-lg transition-colors
+        ${playing ? 'border-accent bg-accent-soft' : marks?.some(m => m.hot) ? 'border-transparent bg-accent-soft' : 'border-transparent hover:bg-shade focus-within:bg-shade'}`}>
       {onPick
         ? <button type="button" onClick={e => { e.currentTarget.blur(); onPick(line); }} title={t('listen.playFrom')}
             className={`pt-5 self-stretch text-left text-xs tabular-nums hover:text-accent ${playing ? 'text-accent font-semibold' : 'text-mute'}`}>{formatTimeCode(line.startTime)}</button>
         : <span className={`pt-5 text-xs tabular-nums ${playing ? 'text-accent font-semibold' : 'text-mute'}`}>{formatTimeCode(line.startTime)}</span>}
       <div className="min-w-0">
-        {syntax ? <SyntaxChunks line={syntax} text={line.text} videoId={videoId} palette={syntaxPalette} marks={marks} onWord={word => onWord(word, line)} /> : <p className="font-serif text-2xl leading-[2.2] break-words" data-lookup-line>
+        {syntax ? <SyntaxChunks line={syntax} text={line.text} videoId={videoId} palette={syntaxPalette} reading hideFullTranslation={hideSyntaxTranslation} playback={mediaRef ? { media: mediaRef, start: line.startTime, end: line.endTime } : undefined} marks={marks} onWord={word => onWord(word, line)} /> : <p className="font-serif text-2xl leading-[2.2] break-words" data-lookup-line>
           {groups.map((g, gi) => {
             const pieces = piecesOf(g);
             if (!g.word) return <span key={gi}>{pieces}</span>;

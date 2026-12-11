@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import React, { useEffect, useMemo } from 'react';
 import { tokenizeText, TokenType } from '../utils/textTokenizer';
 import { useT } from '../utils/i18n';
@@ -20,6 +21,7 @@ const WatchLine: React.FC<{
   ja: boolean; // the video is Japanese: words are keyed as the reader keyed them
   text: string;
   trans?: string | null;
+  playback?: ComponentProps<typeof SyntaxChunks>['playback'];
   syntax?: SyntaxLine | null;
   palette?: SyntaxPalette;
   subs: WatchSubs;
@@ -28,7 +30,7 @@ const WatchLine: React.FC<{
   onWord: (word: string) => void; // a word, or a phrase dragged across
   onPress?: () => void; // a word pressed: the page pauses, so the line stays put while dragging
   onCancel?: () => void; // let go outside the line: nothing looked up
-}> = ({ videoId, ja, text, trans, syntax, palette = 'grammar', subs, revealed, onReveal, onWord, onPress, onCancel }) => {
+}> = ({ videoId, ja, text, trans, syntax, playback, palette = 'grammar', subs, revealed, onReveal, onWord, onPress, onCancel }) => {
   const t = useT();
   const jaVersion = useJaVersion();
   const lookedVersion = useLookedVersion();
@@ -75,7 +77,7 @@ const WatchLine: React.FC<{
       </button>
     );
   }
-  if (syntax) return <SyntaxChunks line={syntax} text={text} videoId={videoId} palette={palette} onWord={onWord} onPress={onPress} onCancel={onCancel} centered watch />;
+  if (syntax) return <SyntaxChunks line={syntax} text={text} videoId={videoId} palette={palette} onWord={onWord} onPress={onPress} onCancel={onCancel} playback={playback} centered watch />;
 
   return (
     <div className={box} data-lookup-line>

@@ -1,8 +1,9 @@
 // 首页样式 V1「分组列表」：920px 居中单栏、紧凑横卡主推与朱红主钮、下方带内缩细线的白纸分组清单与右侧对齐进度列。
 import React from 'react';
-import { List } from 'lucide-react';
+import { ChartNoAxesColumnIncreasing, List } from 'lucide-react';
 import { useT } from '../utils/i18n';
 import { Btn } from './ui';
+import { getDays } from '../utils/today';
 import WeekStats from './WeekStats';
 import {
   CoverHoverPlay,
@@ -15,10 +16,12 @@ import {
   shelfOpenName,
 } from './HomeLayoutParts';
 
-const HomeGroupedView: React.FC<HomeLayoutProps> = (props) => {
+const HomeGroupedView: React.FC<HomeLayoutProps & { today?: React.ReactNode }> = (props) => {
   const t = useT();
+  const minutes = Math.floor((getDays().at(-1)?.sec ?? 0) / 60);
   return (
-    <div className="max-w-[920px] mx-auto">
+    <div className="mx-auto grid max-w-[1260px] gap-5 lg:grid-cols-[minmax(0,1fr)_270px]">
+      <div className="min-w-0">
       {props.leadEntry && (
         <EntryShell entry={props.leadEntry} lead props={props}>
           {(item) => (
@@ -26,7 +29,7 @@ const HomeGroupedView: React.FC<HomeLayoutProps> = (props) => {
               {...item.dataAttr}
               className="group relative z-[25] flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 p-3.5 sm:pr-[18px] bg-page border border-line rounded-[18px] shadow-card hover:border-faint hover:-translate-y-px transition-all"
             >
-              <div className="w-full sm:w-[184px] aspect-video sm:h-[104px] shrink-0">
+              <div className="w-full sm:w-[200px] aspect-video sm:h-[114px] shrink-0">
                 <button
                   type="button"
                   tabIndex={-1}
@@ -46,8 +49,8 @@ const HomeGroupedView: React.FC<HomeLayoutProps> = (props) => {
                   className="block w-full min-w-0 text-left disabled:cursor-default"
                 >
                   {item.kicker && <p className="mb-1 text-xs text-mute truncate">{item.kicker}</p>}
-                  <h2 className="text-lg font-semibold tracking-[-0.02em] leading-snug text-ink truncate" title={item.title}>
-                    {item.title}
+                  <h2 className="text-lg font-semibold tracking-[-0.02em] leading-snug text-ink truncate" title={item.title.replace(/\.(mp4|mkv|mov|webm|m4a|mp3|wav|flac)$/i, '')}>
+                    {item.title.replace(/\.(mp4|mkv|mov|webm|m4a|mp3|wav|flac)$/i, '')}
                   </h2>
                   <div className="mt-1.5 flex items-center gap-3 min-w-0 text-[12.5px] text-mute">
                     <LeadTicks pos={item.leadPos} pct={item.pct ?? 0} />
@@ -76,8 +79,8 @@ const HomeGroupedView: React.FC<HomeLayoutProps> = (props) => {
       )}
 
       <div className="mt-7 mb-2.5 px-0.5 flex items-baseline justify-between gap-4 text-[13px] text-mute">
-        <span className="font-semibold text-ink tracking-[-0.01em]">{t(props.shelfHeading)}</span>
-        <WeekStats remembered={props.remembered} onOpenArchive={props.onOpenArchive} />
+        <h2 className="text-lg font-semibold text-ink tracking-[-0.01em]">{t('home.libraryTitle')}</h2>
+        {props.filterSeg}
       </div>
 
       {props.shelfEntries.length === 0 ? (
@@ -117,8 +120,8 @@ const HomeGroupedView: React.FC<HomeLayoutProps> = (props) => {
                       >
                         {item.kicker && <p className="text-[11.5px] text-mute truncate">{item.kicker}</p>}
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className={`text-sm font-medium leading-snug truncate ${item.disabled ? 'text-mute' : 'text-ink'}`} title={item.title}>
-                            {item.title}
+                          <span className={`text-sm font-medium leading-snug truncate ${item.disabled ? 'text-mute' : 'text-ink'}`} title={item.title.replace(/\.(mp4|mkv|mov|webm|m4a|mp3|wav|flac)$/i, '')}>
+                            {item.title.replace(/\.(mp4|mkv|mov|webm|m4a|mp3|wav|flac)$/i, '')}
                           </span>
                         </div>
                         {item.meta && <p className="mt-0.5 text-xs text-mute truncate">{item.meta}</p>}
@@ -138,7 +141,7 @@ const HomeGroupedView: React.FC<HomeLayoutProps> = (props) => {
                       {item.pct !== null && (
                         <div className="hidden sm:flex items-center justify-end gap-2.5 w-[132px]">
                           <ProgressTrack pct={item.pct} tone={item.importing ? 'mute' : 'accent'} className="w-[84px] h-[3.5px] shrink-0" />
-                          <span className="w-8 text-right text-[11.5px] text-mute tabular-nums">{item.pct}%</span>
+                          <span className="min-w-12 whitespace-nowrap text-right text-[11.5px] text-mute tabular-nums">{item.pct === 0 && !item.importing ? t('home.notStarted') : `${item.pct}%`}</span>
                         </div>
                       )}
                       {item.more ? (
@@ -156,6 +159,18 @@ const HomeGroupedView: React.FC<HomeLayoutProps> = (props) => {
           </ul>
         </section>
       )}
+      </div>
+      <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+        {props.today}
+        <section className="rounded-2xl border border-line bg-page p-4">
+          <p className="text-sm text-mute">{t('home.studyToday')}</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums text-ink">{t('home.todayMinOnly', { n: minutes })}</p>
+          <button type="button" onClick={props.onOpenArchive} className="mt-3 flex w-full items-center gap-2 border-t border-line pt-3 text-left text-sm font-medium text-accent">
+            <ChartNoAxesColumnIncreasing size={16} />{t('archive.title')}
+          </button>
+          <div className="mt-2 text-xs text-mute"><WeekStats remembered={props.remembered} /></div>
+        </section>
+      </aside>
     </div>
   );
 };

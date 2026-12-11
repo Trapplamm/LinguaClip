@@ -3,9 +3,10 @@ import { ArrowLeft, Play } from 'lucide-react';
 import { Subtitle, VideoRecord } from '../types';
 import { Stamp, useToast } from './ui';
 import WatchLine from './WatchLine';
+import { WatchSyntaxDock } from './WatchSyntaxDock';
 import { WatchSyntaxOverlay } from './WatchSyntaxOverlay';
 import { SyntaxStatus, SyntaxEstimateDialog } from './SyntaxStatus';
-import { getWatchSyntaxBox, saveWatchSyntaxBox, getWatchSyntaxDisplay, saveWatchSyntaxDisplay, type WatchSyntaxBox, type WatchSyntaxDisplay } from '../utils/storage';
+import { getWatchSyntaxBox, saveWatchSyntaxBox, getWatchSyntaxDisplay, saveWatchSyntaxDisplay, DEFAULT_WATCH_SYNTAX_DISPLAY, type WatchSyntaxBox, type WatchSyntaxDisplay } from '../utils/storage';
 import { prepareSyntax } from '@pro';
 import { useSyntax } from '../hooks/useSyntax';
 import { type Looked } from './WatchSummary';
@@ -449,7 +450,7 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
   const docked = syntax.enabled && (syntaxDisplay.layout === 'dock' || (syntaxDisplay.layout === 'auto' && !full));
   const watchLine = shown && (
     <WatchLine key={shown.id} videoId={record.id} ja={dictLang === 'ja'} text={shown.text}
-      syntax={syntaxLine} palette={syntax.palette}
+      syntax={syntaxLine} palette={syntax.palette} playback={{ media: videoRef, start: shown.startTime, end: shown.endTime }}
       trans={prefs.watchTrans ? cachedTrans?.[cur.at] ?? null : null}
       subs={prefs.subs} revealed={revealed === shown.id}
       onReveal={() => setRevealed(shown.id)} onWord={w => onWord(w, shown)} onPress={pauseForLookup} onCancel={unpause} />
@@ -496,17 +497,14 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
           <SyntaxStatus progress={syntax.progress} retry={syntax.retry} />
         </div>
       )}
-      {!docked && (isSyntaxVisible ? <WatchSyntaxOverlay value={syntaxBox} onSave={saveSyntaxBox} bottom={subtitleBottom} video={videoRef} locked={syntaxDisplay.locked}>{watchLine}</WatchSyntaxOverlay> : watchLine && (
+      {!docked && (isSyntaxVisible ? <WatchSyntaxOverlay value={syntaxBox} onSave={saveSyntaxBox} bottom={subtitleBottom} offset={syntaxDisplay.overlayOffset} scale={syntaxDisplay.overlayScale} video={videoRef} locked={syntaxDisplay.locked}>{watchLine}</WatchSyntaxOverlay> : watchLine && (
         <div data-watch-line className="absolute z-20 inset-x-0 px-6 flex justify-center pointer-events-none text-center transition-[bottom] duration-200" style={{ bottom: subtitleBottom }}>
           {watchLine}
         </div>
       ))}
       </div>
       {docked && (
-        <div data-watch-line className="flex h-[clamp(100px,21vh,164px)] shrink-0 items-start justify-center overflow-y-auto overscroll-contain bg-[#191817] px-3 py-2 text-center"
-          style={{ '--watch-syntax-scale': 0.78 } as React.CSSProperties}>
-          <div className="m-auto max-w-full">{watchLine}</div>
-        </div>
+        <WatchSyntaxDock display={syntaxDisplay} save={updateSyntaxDisplay}>{watchLine}</WatchSyntaxDock>
       )}
       <WatchShadowOverlay docked={docked} shadow={shadow} showBottom={showBottom} hasTarget={!!target} />
 
@@ -523,7 +521,10 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
 
       {syntax.estimate && <SyntaxEstimateDialog estimate={syntax.estimate} confirm={syntax.confirm} cancel={syntax.cancel} />}
       {syntaxOptions && <WatchSyntaxOptions display={syntaxDisplay} update={updateSyntaxDisplay}
-        palette={syntax.palette} onPalette={syntax.setPalette} reset={() => saveSyntaxBox(null)} close={() => setSyntaxOptions(false)} />}
+        palette={syntax.palette} onPalette={syntax.setPalette} docked={docked}
+        scale={docked ? syntaxDisplay.dockScale : (syntaxBox?.scale ?? syntaxDisplay.overlayScale)}
+        onScale={scale => docked ? updateSyntaxDisplay({ dockScale: scale }) : syntaxBox ? saveSyntaxBox({ ...syntaxBox, scale }) : updateSyntaxDisplay({ overlayScale: scale })}
+        reset={() => { saveSyntaxBox(null); updateSyntaxDisplay({ ...DEFAULT_WATCH_SYNTAX_DISPLAY, layout: syntaxDisplay.layout, locked: syntaxDisplay.locked }); }} close={() => setSyntaxOptions(false)} />}
 
       <WatchOverlays
         record={liveRecord} dictLang={dictLang} lines={lines} curAt={cur.at} prefs={prefs} listPct={listPct}

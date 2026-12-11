@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { tokenizeText, TokenType } from '../utils/textTokenizer';
+import { getWordTokens, tokenizeText, TokenType } from '../utils/textTokenizer';
 import { useT } from '../utils/i18n';
 import { useJaVersion } from '../utils/japanese';
 import { usePhraseDrag } from '../hooks/usePhraseDrag';
 import { usePracticeContext } from '../hooks/usePracticeContext';
+import { SyntaxChunks, SyntaxHints, syntaxTint } from './SyntaxChunks';
+import { Btn } from './ui';
+import { syntaxTone, type SyntaxLine, type SyntaxPalette } from '../utils/syntaxCache';
 import { formatCombo, matches, useShortcuts } from '../utils/shortcuts';
 
 // A clicked word without its punctuation: what gets looked up.
@@ -14,7 +17,7 @@ export const bareWord = (raw: string) => raw.replace(/[.,/#!$%^&*;:{}=\-_`~()?"'
 // Lookup itself lives in Studio (DefinitionPanel).
 // onReveal fires once per line, on the first covered word opened (or the whole line by key).
 // dict.revealLine toggles the whole line: any word covered → all shown, all shown → all covered.
-const BlurLine: React.FC<{ text: string; onLookup: (word: string) => void; onReveal?: () => void }> = ({ text, onLookup, onReveal }) => {
+const BlurLine: React.FC<{ text: string; syntax?: SyntaxLine | null; palette?: SyntaxPalette; videoId?: string; onLookup: (word: string) => void; onReveal?: () => void }> = ({ text, syntax, palette = 'grammar', videoId, onLookup, onReveal }) => {
   const t = useT();
   const jaVersion = useJaVersion();
   const tokens = useMemo(() => tokenizeText(text), [text, jaVersion]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -28,6 +31,8 @@ const BlurLine: React.FC<{ text: string; onLookup: (word: string) => void; onRev
   useEffect(() => { counted.current = false; }, [text]);
 
   const wordTok = useMemo(() => tokens.filter(tk => tk.type === TokenType.WORD).map(tk => tk.index), [tokens]);
+  const chunkWords = useMemo(() => syntax?.chunks.flatMap((chunk, i) =>
+    getWordTokens(tokenizeText(chunk.de)).map(() => ({ chunk: i, tone: syntaxTone(palette, chunk.role, i) }))), [syntax, palette]);
   const { bind, inSel } = usePhraseDrag((a, b) => {
     countReveal();
     setRevealed(prev => { const n = new Set(prev); for (let k = a; k <= b; k++) n.add(k); return n; });
@@ -41,7 +46,12 @@ const BlurLine: React.FC<{ text: string; onLookup: (word: string) => void; onRev
     if (!word) return;
     if (!revealed.has(wordIdx)) {
       countReveal();
-      setRevealed(prev => new Set(prev).add(wordIdx));
+      setRevealed(prev => {
+        const next = new Set(prev).add(wordIdx);
+        const chunk = chunkWords?.[wordIdx]?.chunk;
+        if (chunk !== undefined) chunkWords?.forEach((word, i) => { if (word.chunk === chunk && i < wordTok.length) next.add(i); });
+        return next;
+      });
       setPicked(wordIdx);
       return;
     }
@@ -72,9 +82,18 @@ const BlurLine: React.FC<{ text: string; onLookup: (word: string) => void; onRev
     return () => window.removeEventListener('keydown', onKey);
   }, [keysOn, revealed, wordTok, onReveal]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const allShown = wordTok.length > 0 && revealed.size >= wordTok.length;
+  const toggleAll = () => {
+    setPicked(null);
+    if (allShown) setRevealed(new Set());
+    else { countReveal(); setRevealed(new Set(wordTok.map((_, i) => i))); }
+  };
   let wordIdx = 0;
   return (
-    <div className="font-serif text-[36px] leading-[1.5] text-center" data-lookup-line>
+    <div className="w-full space-y-3">
+    {syntax && !allShown && <SyntaxHints line={syntax} palette={palette} />}
+    {syntax && allShown ? <SyntaxChunks line={syntax} text={text} videoId={videoId} palette={palette} onWord={onLookup} centered reading /> : (
+    <div className="font-serif text-[clamp(24px,3vw,36px)] leading-[1.6] text-center" data-lookup-line>
       {tokens.map((tk, i) => {
         if (tk.type === TokenType.WORD) {
           const idx = wordIdx++;
@@ -87,6 +106,7 @@ const BlurLine: React.FC<{ text: string; onLookup: (word: string) => void; onRev
               {...bind(idx)}
               onClick={e => click(e, idx, tk.value)}
               title={isRevealed ? t('common.lookup') : combos['dict.revealLine'].code ? t('blur.revealKey', { key: formatCombo(combos['dict.revealLine']) }) : t('blur.reveal')}
+              style={isRevealed && chunkWords?.[idx] ? { backgroundColor: syntaxTint(chunkWords[idx].tone, 0.22) } : undefined}
               aria-label={isRevealed ? undefined : t('blur.hiddenWord')}
               className={`press inline-block align-baseline rounded-md px-1 ${
                 isRevealed || inSel(idx)
@@ -103,6 +123,8 @@ const BlurLine: React.FC<{ text: string; onLookup: (word: string) => void; onRev
         if (tk.type === TokenType.SPACE) return <span key={i}> </span>;
         return null;
       })}
+    </div>)}
+    {syntax && <Btn size="sm" onClick={toggleAll}>{t(allShown ? 'syntax.blurCover' : 'syntax.blurReveal')}</Btn>}
     </div>
   );
 };

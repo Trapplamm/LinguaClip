@@ -195,7 +195,7 @@ const Settings: React.FC<{ initialPage?: SettingsPageId; initialFolds?: string[]
           : t('settings.fold.ankiIdle');
 
   return (
-    <div className="max-w-[940px] mx-auto flex flex-col md:flex-row gap-5 md:gap-8 items-start">
+    <div className="max-w-[1320px] mx-auto flex flex-col md:flex-row gap-5 md:gap-8 items-start">
       <SettingsNav
         activePage={activePage}
         searching={searching}

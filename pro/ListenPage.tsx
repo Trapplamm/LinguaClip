@@ -421,7 +421,21 @@ const ListenPage: React.FC<{ record: VideoRecord; startSec?: number; hasReader?:
         {!passes && <Btn tone="ink" onClick={() => openSummary(false)}>{t('listen.done')}</Btn>}
       </header>
 
-      <div className="flex-1 min-h-0 relative">
+      <div className="shrink-0 border-b border-line bg-page"><ListenBar time={time} duration={duration} playing={playing}
+        band={section ? [sectionStart(section), sectionEnd(sec)] : null} ticks={sections.slice(1).map(sectionStart)}
+        speed={speed} onSpeed={setSpeed} loop={loop.on} onLoop={() => setLoopOn(!loop.on)}
+        autoPause={autoPause} onAutoPause={() => { setAutoPause(!autoPause); saveWatchPrefs({ autoPause: !autoPause }); }}
+        extra={passes
+          ? <Btn size="sm" onClick={() => goFree(true)} title={t('listen.freeTitle')}>{t('listen.free')}</Btn>
+          : <>
+            <Btn size="sm" tone={through ? 'accent-soft' : 'white'} aria-pressed={through} onClick={toggleThrough} title={t('listen.throughTitle')}>{t('listen.through')}</Btn>
+            <Btn size="sm" onClick={() => goFree(false)} title={t('listen.routeTitle')}>{t('listen.route')}</Btn>
+          </>}
+        keys={inDrill ? t('listen.keysDrill') : undefined}
+        onSeek={s => { condensed.reset(); seek(s); }} onPrev={prev} onNext={inDrill ? drillNext : next} onToggle={togglePlay}
+        onBack={() => { condensed.reset(); seek((audio.current?.currentTime ?? 0) - SEEK); }} onFwd={() => { condensed.reset(); seek((audio.current?.currentTime ?? 0) + SEEK); }} /></div>
+
+      <section className="flex-1 min-h-0 relative" data-listen-transcript>
         {failed ? (
           <p className="h-full flex items-center justify-center text-sm text-mute">{t('listen.failed')}</p>
         ) : effMode === 'hide' ? (
@@ -435,7 +449,7 @@ const ListenPage: React.FC<{ record: VideoRecord; startSec?: number; hasReader?:
         ) : (
           <div ref={scroller} className="h-full overflow-y-auto px-8"
             onWheel={leave} onTouchMove={leave} onPointerDown={e => { if (e.target === e.currentTarget) leave(); }} onPointerMove={() => { if (!follow) armBack(); }}>
-            <div className="mx-auto max-w-[820px] py-[30vh]">
+            <div className="mx-auto my-5 max-w-[980px] space-y-1 rounded-2xl border border-line bg-page px-3 pb-[24vh] pt-4 sm:px-5">
               {passes && pass === 2 && <p className="mb-6 text-sm text-mute">{t(queue ? 'listen.stepHint_drill' : 'listen.stepHint_2')}</p>}
               {ja && <div className="mb-4"><JaBanner /></div>}
               {section?.subtitles.map(line => (
@@ -452,21 +466,7 @@ const ListenPage: React.FC<{ record: VideoRecord; startSec?: number; hasReader?:
         {!follow && effMode !== 'hide' && (
           <Btn className="absolute right-8 bottom-5 shadow-card !bg-page border-line" onClick={() => setFollow(true)}><ArrowDown size={15} />{t('listen.backToLine')}</Btn>
         )}
-      </div>
-
-      <ListenBar time={time} duration={duration} playing={playing}
-        band={section ? [sectionStart(section), sectionEnd(sec)] : null} ticks={sections.slice(1).map(sectionStart)}
-        speed={speed} onSpeed={setSpeed} loop={loop.on} onLoop={() => setLoopOn(!loop.on)}
-        autoPause={autoPause} onAutoPause={() => { setAutoPause(!autoPause); saveWatchPrefs({ autoPause: !autoPause }); }}
-        extra={passes
-          ? <Btn size="sm" onClick={() => goFree(true)} title={t('listen.freeTitle')}>{t('listen.free')}</Btn>
-          : <>
-            <Btn size="sm" tone={through ? 'accent-soft' : 'white'} aria-pressed={through} onClick={toggleThrough} title={t('listen.throughTitle')}>{t('listen.through')}</Btn>
-            <Btn size="sm" onClick={() => goFree(false)} title={t('listen.routeTitle')}>{t('listen.route')}</Btn>
-          </>}
-        keys={inDrill ? t('listen.keysDrill') : undefined}
-        onSeek={s => { condensed.reset(); seek(s); }} onPrev={prev} onNext={inDrill ? drillNext : next} onToggle={togglePlay}
-        onBack={() => { condensed.reset(); seek((audio.current?.currentTime ?? 0) - SEEK); }} onFwd={() => { condensed.reset(); seek((audio.current?.currentTime ?? 0) + SEEK); }} />
+      </section>
 
       <ListenOverlays
         record={record} dictLang={dictLang} sec={sec} lastSec={lastSec} passes={passes} onward={!!onward}

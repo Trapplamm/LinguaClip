@@ -85,7 +85,7 @@ export const SpeakDrillAsk: React.FC<SpeakDrillAskProps> = ({
       </div>
 
       {/* 大字中文题面 */}
-      <p className="text-[26px] sm:text-[30px] font-medium leading-[1.45] text-ink">
+      <p className="rounded-2xl border border-line bg-paper p-5 text-[26px] font-medium leading-[1.45] text-ink sm:p-7 sm:text-[30px]">
         {item.zh ?? ''}
       </p>
 

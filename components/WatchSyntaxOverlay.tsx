@@ -5,10 +5,10 @@ import { useT } from '../utils/i18n';
 import { DEFAULT_WATCH_SYNTAX_BOX, type WatchSyntaxBox } from '../utils/storage';
 
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-type Drag = { id: number; x: number; y: number; start: WatchSyntaxBox; resize: boolean; next?: WatchSyntaxBox };
+type Drag = { id: number; x: number; y: number; start: WatchSyntaxBox; resize: boolean; sx: number; sy: number; next?: WatchSyntaxBox };
 
-export function WatchSyntaxOverlay({ value, onSave, bottom, video, locked = false, children }: {
-  value: WatchSyntaxBox | null; onSave: (value: WatchSyntaxBox) => void; bottom: number; locked?: boolean; video: RefObject<HTMLVideoElement | null>; children: ReactNode;
+export function WatchSyntaxOverlay({ value, onSave, bottom, offset = 0, scale = DEFAULT_WATCH_SYNTAX_BOX.scale, video, locked = false, children }: {
+  value: WatchSyntaxBox | null; onSave: (value: WatchSyntaxBox) => void; bottom: number; offset?: number; scale?: number; locked?: boolean; video: RefObject<HTMLVideoElement | null>; children: ReactNode;
 }) {
   const t = useT();
   const frame = useRef<HTMLDivElement>(null);
@@ -35,14 +35,14 @@ export function WatchSyntaxOverlay({ value, onSave, bottom, video, locked = fals
   }, [video]);
   useLayoutEffect(() => { if (locked) { drag.current = null; setDraft(undefined); } }, [locked]);
   const { w, h, x, y, viewportH, bw, bh } = metrics;
-  const state = draft ?? value ?? DEFAULT_WATCH_SYNTAX_BOX;
+  const state = draft ?? value ?? { ...DEFAULT_WATCH_SYNTAX_BOX, scale };
   const left = clamp(w * state.xPct / 100 - bw / 2, 12, Math.max(12, w - bw - 12));
-  const top = clamp(draft || value ? h * state.yPct / 100 - bh : viewportH - y - bottom - bh, 10, Math.max(10, h - bh - 10));
-  const start = (e: PointerEvent<HTMLButtonElement>, resize: boolean) => {
+  const top = clamp((draft || value ? h * state.yPct / 100 - bh : viewportH - y - bottom - bh) + offset, 10, Math.max(10, h - bh - 10));
+  const start = (e: PointerEvent<HTMLButtonElement>, resize: boolean, sx = 1, sy = 1) => {
     if (e.button !== 0 || drag.current || !w || !h) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, resize,
-      start: { xPct: (left + bw / 2) * 100 / w, yPct: (top + bh) * 100 / h, scale: state.scale } };
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, resize, sx, sy,
+      start: { xPct: (left + bw / 2) * 100 / w, yPct: (top + bh - offset) * 100 / h, scale: state.scale } };
   };
   const move = (e: PointerEvent<HTMLButtonElement>) => {
     const active = drag.current;
@@ -51,7 +51,7 @@ export function WatchSyntaxOverlay({ value, onSave, bottom, video, locked = fals
     if (!active.next && Math.hypot(dx, dy) <= 3) return;
     const origin = active.start;
     active.next = active.resize
-      ? { ...origin, scale: clamp(origin.scale + (dx + dy) / 240, 0.7, 1.8) }
+      ? { ...origin, scale: clamp(origin.scale + (dx * active.sx + dy * active.sy) / 240, 0.8, 1.8) }
       : { ...origin, xPct: clamp(origin.xPct + dx * 100 / w, 0, 100), yPct: clamp(origin.yPct + dy * 100 / h, 0, 100) };
     setDraft(active.next);
   };
@@ -62,8 +62,8 @@ export function WatchSyntaxOverlay({ value, onSave, bottom, video, locked = fals
     setDraft(undefined);
     if (save && active.next) onSave(active.next);
   };
-  const handlers = (resize: boolean) => ({
-    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => start(e, resize),
+  const handlers = (resize: boolean, sx = 1, sy = 1) => ({
+    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => start(e, resize, sx, sy),
     onPointerMove: move,
     onPointerUp: (e: PointerEvent<HTMLButtonElement>) => finish(e, true),
     onPointerCancel: (e: PointerEvent<HTMLButtonElement>) => finish(e, false),
@@ -78,9 +78,12 @@ export function WatchSyntaxOverlay({ value, onSave, bottom, video, locked = fals
           <GripHorizontal size={17} />
         </button>}
         <div className="max-w-full min-h-0 overflow-auto">{children}</div>
-        {!locked && <button type="button" className={`${handle} shrink-0 self-end cursor-nwse-resize`} title={t('syntax.resize')} aria-label={t('syntax.resize')} {...handlers(true)}>
-          <MoveDiagonal size={16} />
-        </button>}
+        {!locked && (['nw', 'ne', 'sw', 'se'] as const).map(corner => (
+          <button key={corner} type="button" className={`${handle} absolute ${corner[0] === 'n' ? 'top-0' : 'bottom-0'} ${corner[1] === 'w' ? 'left-0' : 'right-0'} ${corner === 'nw' || corner === 'se' ? 'cursor-nwse-resize' : 'cursor-nesw-resize'}`}
+            title={t('syntax.resize')} aria-label={t('syntax.resize')} {...handlers(true, corner[1] === 'w' ? -1 : 1, corner[0] === 'n' ? -1 : 1)}>
+            <MoveDiagonal size={14} />
+          </button>
+        ))}
       </div>
     </div>
   );

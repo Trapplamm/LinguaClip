@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type RefObject } from 'react';
 import type { Word } from './resegment';
 import { readCacheText } from './desktop';
 
@@ -93,6 +93,57 @@ export function wordSpans(tokens: string[], around: Word[] | undefined, onEdge?:
     pos += l.length;
     return span;
   });
+}
+
+type PlaybackWords = {
+  media: RefObject<HTMLMediaElement | null>;
+  start: number;
+  end: number;
+};
+
+export function playbackWordSpans(words: string[], timed?: Word[]): [number, number][] {
+  const exact = wordSpans(words, timed);
+  if (exact) return exact;
+  const weights = words.map(word => Math.max(1, letters(word).length));
+  const total = weights.reduce((sum, n) => sum + n, 0);
+  let position = 0;
+  return weights.map(weight => {
+    const from = position / total;
+    position += weight;
+    return [from, position / total];
+  });
+}
+
+export function usePlaybackWord(recordId: string | undefined, words: string[], playback?: PlaybackWords): number {
+  const { media, start = 0, end = 0 } = playback ?? {};
+  const timed = useTimedWords(media ? recordId : undefined, start, end);
+  const spans = useMemo(() => playbackWordSpans(words, timed), [words, timed]);
+  const [active, setActive] = useState(-1);
+
+  useEffect(() => {
+    const element = media?.current;
+    if (!element || end <= start) { setActive(-1); return; }
+    let frame = 0;
+    let previous = -2;
+    const sync = () => {
+      const time = element.currentTime;
+      const ratio = (time - start) / (end - start);
+      const next = ratio < 0 || ratio >= 1 || element.seeking ? -1
+        : spans.findIndex(([from, to]) => from <= ratio && ratio < to);
+      if (previous !== next) { previous = next; setActive(next); }
+    };
+    const tick = () => { sync(); if (!element.paused && !element.ended) frame = requestAnimationFrame(tick); };
+    const restart = () => { cancelAnimationFrame(frame); tick(); };
+    const events = ['playing', 'pause', 'seeking', 'seeked', 'timeupdate', 'ended', 'emptied'];
+    events.forEach(event => element.addEventListener(event, restart));
+    restart();
+    return () => {
+      cancelAnimationFrame(frame);
+      events.forEach(event => element.removeEventListener(event, restart));
+    };
+  }, [media, start, end, spans]);
+
+  return media ? active : -1;
 }
 
 function runSpelling(words: Word[], target: string): Word[] | null {

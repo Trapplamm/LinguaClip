@@ -42,8 +42,14 @@ const boot = async () => {
 };
 
 // Plain-browser `npm run dev`: fake the Tauri shell (dev/browserMock.ts) first.
-if (import.meta.env.DEV && !('__TAURI_INTERNALS__' in window)) {
-  import('./dev/browserMock').then(boot);
+if (import.meta.env.DEV && (!('__TAURI_INTERNALS__' in window) || '__MOCK__' in window)) {
+  import('./dev/browserMock').then(async mock => {
+    if (new URLSearchParams(location.search).get('demo') === 'ivory') {
+      const { seedIvoryPreview } = await import('./dev/fixtures/local-preview/seed');
+      await seedIvoryPreview(mock.putSyntaxCache).catch(console.error);
+    }
+    await boot();
+  });
 } else {
   boot();
 }

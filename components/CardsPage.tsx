@@ -155,14 +155,14 @@ const CardsPage: React.FC<{
       {cards !== null && list.length === 0 ? (
         <p className="py-8 text-sm text-mute">{inDeck.length ? t('cards.noMatch') : deck === 'line' ? t('review.emptyLine') : t('review.emptyWord')}</p>
       ) : (
-        <ul>
+        <ul className="overflow-hidden rounded-xl border border-line bg-page">
           {list.map(c => {
             const rec = recordById?.get(c.videoId) ?? null;
             const isPic = isPictureId(c.videoId);
             const sceneName = isPic ? pictureCardSceneName(c, rec) : '';
             const hasDistinctSentence = !!c.text?.trim() && c.text.trim().toLowerCase() !== (c.word ?? '').trim().toLowerCase();
             return (
-            <li key={c.id} className={`group min-h-[60px] py-2.5 flex items-center gap-4 border-b border-line ${picked ? 'cursor-pointer' : ''}`} onClick={picked ? () => toggle(c.id) : undefined}>
+            <li key={c.id} className={`group min-h-[60px] px-3 py-2.5 flex items-center gap-3 border-b border-line last:border-b-0 hover:bg-shade ${picked ? 'cursor-pointer' : ''}`} onClick={picked ? () => toggle(c.id) : undefined}>
               {picked ? (
                 <input type="checkbox" checked={picked.has(c.id)} onChange={() => toggle(c.id)} onClick={e => e.stopPropagation()} aria-label={t('cards.pick')} className="w-4 h-4 mx-2 shrink-0 accent-accent" />
               ) : (
@@ -197,7 +197,7 @@ const CardsPage: React.FC<{
               ) : (
                 <>
                   <span className="flex-1 min-w-0 font-serif text-lg leading-snug line-clamp-2">{c.text}</span>
-                  <span className="w-52 shrink-0 text-xs text-mute truncate" title={c.videoName}>{c.videoName}</span>
+                  <span className="hidden sm:block w-40 shrink-0 text-xs text-mute truncate" title={c.videoName}>{c.videoName}</span>
                   <span className="w-4 shrink-0 text-ink" title={c.saved ? t('review.saved') : undefined}>{c.saved && <Bookmark size={14} fill="currentColor" />}</span>
                 </>
               )}
