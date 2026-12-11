@@ -30,7 +30,8 @@ const string = (v: unknown): string => typeof v === 'string' ? v.trim() : '';
 // Punctuation may be attached to the neighboring chunk. Word boundaries must still match.
 const words = (s: string) => s.match(/(?:[\p{L}\p{N}]\p{M}*)+(?:['’](?:\p{L}\p{M}*)+)?/gu) ?? [];
 const wordKey = (s: string) => words(s.normalize('NFC').replace(/’/g, "'")).join('\0');
-export type SyntaxProgress = { done: number; total: number; failed: boolean; loading: boolean };
+export type SyntaxUsage = { input: number; output: number; est: boolean };
+export type SyntaxProgress = { done: number; total: number; failed: boolean; loading: boolean; usage?: SyntaxUsage };
 
 export function parseSyntaxLine(value: unknown, source: string): SyntaxLine | null {
   const data = object(value);

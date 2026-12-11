@@ -6,7 +6,7 @@ name: Windows build
 
 on:
   push:
-    branches: [german-syntax-windows]
+    branches: [watch-layout-preview]
   workflow_dispatch:
     inputs:
       config:
@@ -45,7 +45,9 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
           EXTRA: ${{ inputs.config || '{}' }}
         run: |
-          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+          if [ "$GITHUB_REF_NAME" = "watch-layout-preview" ]; then
+            npx tauri build --bundles nsis --config '{"productName":"LinguaClip Preview","identifier":"com.linguaclip.preview"}'
+          elif [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
             npx tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":true}}' --config "$EXTRA"
           else
             npx tauri build --bundles nsis --config "$EXTRA"
@@ -53,11 +55,11 @@ jobs:
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: LinguaClip-Windows-NSIS
+          name: LinguaClip-Watch-Preview-Windows
           path: src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
       - name: Upload to the ci-build release
-        if: github.ref_name != 'german-syntax-windows'
+        if: github.ref_name != 'watch-layout-preview'
         continue-on-error: true
         shell: bash
         env:

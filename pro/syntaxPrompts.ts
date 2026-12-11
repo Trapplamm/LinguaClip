@@ -8,7 +8,7 @@ export async function askSyntax(texts: string[], signal: AbortSignal) {
   signal.addEventListener('abort', abort, { once: true });
   const timer = setTimeout(abort, 120_000);
   try {
-    const { content } = await chat({
+    const { content, usage } = await chat({
       feature: 'translate',
       messages: [
         { role: 'system', content: `分析德语字幕并译成简体中文。只返回 JSON：
@@ -22,7 +22,7 @@ hi 只列需标色的原词，颜色为 verb、der、die、das 或 case，无则
       timeoutMs: 120_000,
       retries: 1,
     });
-    return parseSyntaxResponse(content, texts);
+    return { lines: parseSyntaxResponse(content, texts), usage };
   } finally {
     clearTimeout(timer);
     signal.removeEventListener('abort', abort);

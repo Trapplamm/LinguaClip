@@ -7,8 +7,8 @@ import { DEFAULT_WATCH_SYNTAX_BOX, type WatchSyntaxBox } from '../utils/storage'
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 type Drag = { id: number; x: number; y: number; start: WatchSyntaxBox; resize: boolean; next?: WatchSyntaxBox };
 
-export function WatchSyntaxOverlay({ value, onSave, bottom, video, children }: {
-  value: WatchSyntaxBox | null; onSave: (value: WatchSyntaxBox) => void; bottom: number; video: RefObject<HTMLVideoElement | null>; children: ReactNode;
+export function WatchSyntaxOverlay({ value, onSave, bottom, video, locked = false, children }: {
+  value: WatchSyntaxBox | null; onSave: (value: WatchSyntaxBox) => void; bottom: number; locked?: boolean; video: RefObject<HTMLVideoElement | null>; children: ReactNode;
 }) {
   const t = useT();
   const frame = useRef<HTMLDivElement>(null);
@@ -33,6 +33,7 @@ export function WatchSyntaxOverlay({ value, onSave, bottom, video, children }: {
     measure();
     return () => { observer.disconnect(); media?.removeEventListener('resize', measure); };
   }, [video]);
+  useLayoutEffect(() => { if (locked) { drag.current = null; setDraft(undefined); } }, [locked]);
   const { w, h, x, y, viewportH, bw, bh } = metrics;
   const state = draft ?? value ?? DEFAULT_WATCH_SYNTAX_BOX;
   const left = clamp(w * state.xPct / 100 - bw / 2, 12, Math.max(12, w - bw - 12));
@@ -73,13 +74,13 @@ export function WatchSyntaxOverlay({ value, onSave, bottom, video, children }: {
     <div ref={frame} className="pointer-events-none absolute inset-0 z-20">
       <div ref={box} data-watch-line className="group absolute w-max flex flex-col items-center"
         style={{ left: x + left, top: y + top, maxWidth: Math.max(0, w - 24), maxHeight: Math.max(0, h - 20), visibility: w ? undefined : 'hidden', '--watch-syntax-scale': state.scale } as CSSProperties}>
-        <button type="button" className={`${handle} shrink-0 cursor-move`} title={t('syntax.move')} aria-label={t('syntax.move')} {...handlers(false)}>
+        {!locked && <button type="button" className={`${handle} shrink-0 cursor-move`} title={t('syntax.move')} aria-label={t('syntax.move')} {...handlers(false)}>
           <GripHorizontal size={17} />
-        </button>
+        </button>}
         <div className="max-w-full min-h-0 overflow-auto">{children}</div>
-        <button type="button" className={`${handle} shrink-0 self-end cursor-nwse-resize`} title={t('syntax.resize')} aria-label={t('syntax.resize')} {...handlers(true)}>
+        {!locked && <button type="button" className={`${handle} shrink-0 self-end cursor-nwse-resize`} title={t('syntax.resize')} aria-label={t('syntax.resize')} {...handlers(true)}>
           <MoveDiagonal size={16} />
-        </button>
+        </button>}
       </div>
     </div>
   );

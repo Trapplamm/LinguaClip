@@ -30,6 +30,21 @@ export const formatTimeCode = (seconds: number): string => {
   return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 };
 
+const WATCH_SYNTAX_LAYOUT_KEY = 'linguaclip_watch_syntax_layout';
+export type WatchSyntaxLayout = 'auto' | 'dock' | 'overlay';
+export type WatchSyntaxDisplay = { layout: WatchSyntaxLayout; locked: boolean };
+
+export function getWatchSyntaxDisplay(): WatchSyntaxDisplay {
+  try {
+    const saved = JSON.parse(localStorage.getItem(WATCH_SYNTAX_LAYOUT_KEY) ?? 'null');
+    return { layout: saved?.layout === 'dock' || saved?.layout === 'overlay' ? saved.layout : 'auto', locked: saved?.locked !== false };
+  } catch { return { layout: 'auto', locked: true }; }
+}
+
+export function saveWatchSyntaxDisplay(value: WatchSyntaxDisplay): void {
+  try { localStorage.setItem(WATCH_SYNTAX_LAYOUT_KEY, JSON.stringify(value)); } catch { /* unavailable */ }
+}
+
 const WATCH_SYNTAX_BOX_KEY = 'linguaclip_watch_syntax_box';
 export type WatchSyntaxBox = { xPct: number; yPct: number; scale: number };
 export const DEFAULT_WATCH_SYNTAX_BOX: WatchSyntaxBox = { xPct: 50, yPct: 100, scale: 1 };

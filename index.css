@@ -55,6 +55,24 @@ html.dark {
 }
 
 * { box-sizing: border-box; }
+.watch-ivory {
+  --c-paper: 248 246 240;
+  --c-page: 255 252 246;
+  --c-shade: 237 235 225;
+  --c-line: 221 216 204;
+  --c-faint: 197 194 184;
+  --c-mute: 80 92 85;
+  --c-ink: 32 38 35;
+  --c-inverse: 255 252 246;
+  --c-accent: 35 92 71;
+  --c-accent-soft: 228 238 231;
+  --c-accent-ink: 29 75 58;
+  --accent: rgb(var(--c-accent));
+  color-scheme: light;
+}
+
+.watch-ivory [data-subtitle-mask] { background-color: #191817; }
+
 html, body { background: var(--paper); color: var(--ink); font-variant-numeric: tabular-nums; }
 /* Furigana: small grey kana, never serif. */
 rt { font-family: "PingFang SC", system-ui, sans-serif; font-size: 0.42em; font-weight: 400; color: var(--mute); letter-spacing: 0.04em; }

@@ -2,7 +2,7 @@ import { aiRouter } from '../utils/aiConfig';
 import { batchLinesByWords } from '../utils/aiDrills';
 import { withAiSlot } from '../utils/aiLimit';
 import { readCacheText, writeCacheText } from '../utils/desktop';
-import { makeSyntaxCache, mergeSyntaxLines, readSyntaxCache, type SyntaxLine, type SyntaxProgress } from '../utils/syntaxCache';
+import { makeSyntaxCache, mergeSyntaxLines, readSyntaxCache, type SyntaxLine, type SyntaxProgress, type SyntaxUsage } from '../utils/syntaxCache';
 import { askSyntax } from './syntaxPrompts';
 
 const writes = new Map<string, Promise<void>>();
@@ -30,11 +30,12 @@ export async function prepareSyntax(
   const cached = readSyntaxCache(await readCacheText(recordId, 'syntax'), texts);
   if (signal.aborted) return;
   let visible = cached;
+  let usage: SyntaxUsage | undefined;
   const total = texts.filter(text => text.trim()).length;
   const publish = (loading: boolean) => {
     if (signal.aborted) return;
     const done = visible.filter(Boolean).length;
-    onLines(visible, { done, total, loading, failed: !loading && done < total });
+    onLines(visible, { done, total, loading, failed: !loading && done < total, usage });
   };
   const missing = texts.flatMap((text, i) => text.trim() && !cached[i] ? [i] : []);
   const canGenerate = missing.length > 0 && !!aiRouter('translate');
@@ -45,8 +46,10 @@ export async function prepareSyntax(
   await Promise.allSettled(batches.map(({ start, end }) => withAiSlot('syntax', async () => {
     if (signal.aborted) return;
     const indices = missing.slice(start, end);
-    const results = await askSyntax(indices.map(i => texts[i]), signal);
-    if (signal.aborted || !results.some(Boolean)) return;
+    const { lines: results, usage: batchUsage } = await askSyntax(indices.map(i => texts[i]), signal);
+    if (signal.aborted) return;
+    usage = { input: (usage?.input ?? 0) + batchUsage.input, output: (usage?.output ?? 0) + batchUsage.output, est: !!usage?.est || batchUsage.est };
+    if (!results.some(Boolean)) { publish(true); return; }
     const patch: (SyntaxLine | null)[] = texts.map(() => null);
     indices.forEach((i, j) => { patch[i] = results[j]; });
     visible = mergeSyntaxLines(visible, patch);
