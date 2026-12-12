@@ -1,12 +1,16 @@
 # Builds the Windows installer only when asked (Actions tab, or
 # `gh workflow run windows.yml`), and first runs the whole local-transcription
 # chain on a real Windows machine: download parts, pull audio out of a video,
-# whisper. The installer goes into the "ci-build" prerelease.
+# whisper. Artifacts are always uploaded; an optional version creates a new release.
 name: Windows build
 
 on:
   workflow_dispatch:
     inputs:
+      release_version:
+        description: 'Optional new Kwon release version, e.g. 0.13.3. Leave blank for artifacts only.'
+        required: false
+        default: ''
       config:
         description: 'Extra tauri --config JSON, for update tests (docs/update.md), e.g. {"version":"0.2.1"}'
         required: false
@@ -20,6 +24,13 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate release version
+        if: inputs.release_version != ''
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+        run: |
+          node -e 'if (!/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(process.env.RELEASE_VERSION)) throw new Error("Use a new three-part version such as 0.13.3");'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -42,7 +53,9 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
           EXTRA: ${{ inputs.config || '{}' }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
+          EXTRA="$(node -e 'const config = JSON.parse(process.env.EXTRA); if (process.env.RELEASE_VERSION) config.version = process.env.RELEASE_VERSION; process.stdout.write(JSON.stringify(config));')"
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
             npx tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":true}}' --config "$EXTRA"
           else
@@ -54,13 +67,20 @@ jobs:
           name: LinguaClip-Windows-NSIS
           path: src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
-      - name: Upload to the ci-build release
+      - name: Publish a new Kwon release
+        if: inputs.release_version != ''
         continue-on-error: true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
-          gh release create ci-build --prerelease --title "CI builds (deleted after download)" --notes "" || true
+          tag="v$RELEASE_VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::Release $tag already exists. Choose a new version; existing assets are preserved."
+            exit 1
+          fi
           shopt -s nullglob
           installers=(src-tauri/target/release/bundle/nsis/*.exe src-tauri/target/release/bundle/nsis/*.exe.sig)
-          gh release upload ci-build "${installers[@]}" --clobber
+          printf 'Built from commit %s. See CHANGELOG.md for changes.\n' "$GITHUB_SHA" > "$RUNNER_TEMP/kwon-release-notes.md"
+          gh release create "$tag" "${installers[@]}" --target "$GITHUB_SHA" --title "LinguaClip-Kwon $RELEASE_VERSION" --notes-file "$RUNNER_TEMP/kwon-release-notes.md"
