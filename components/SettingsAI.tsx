@@ -302,7 +302,7 @@ const SettingsAI: React.FC<SettingsAIProps> = ({
         onOpenChange={onAdvancedOpenChange}
       >
         <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid gap-5 rounded-2xl border border-line bg-paper p-4 lg:grid-cols-3">
             <div id="s-ai-tutor" className={`scroll-mt-10 ${highlightCls(highlightId === 's-ai-tutor')}`}>
               <Field label={t('settingsAI.tierTutor')} hint={t('settingsAI.tierTutorHint')}>
                 <ModelPicker
@@ -328,7 +328,6 @@ const SettingsAI: React.FC<SettingsAIProps> = ({
                 />
               </Field>
             </div>
-          </div>
 
           <div id="s-ai-segment" className={`scroll-mt-10 ${highlightCls(highlightId === 's-ai-segment')}`}>
             <Field label={t('settingsAI.segmentModel')} hint={t('settingsAI.segmentModelHint')}>
@@ -342,14 +341,21 @@ const SettingsAI: React.FC<SettingsAIProps> = ({
               />
             </Field>
           </div>
+          </div>
 
-          <div id="s-ai-usage" className={`rounded-2xl bg-shade px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 scroll-mt-10 ${highlightCls(highlightId === 's-ai-usage')}`}>
-            <div className="space-y-1 min-w-0">
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <section className="min-w-0 space-y-4 rounded-2xl border border-line bg-paper p-4">
+          <div id="s-ai-usage" className={`space-y-3 scroll-mt-10 ${highlightCls(highlightId === 's-ai-usage')}`}>
+            <div className="space-y-3 min-w-0">
+              <h3 className="flex items-center gap-2 font-semibold text-accent">{t('settings.group.aiUsage')}</h3>
+              <dl className="grid grid-cols-3 gap-2 rounded-xl border border-line bg-page p-2.5 text-xs">
+                {([
+                  ['settingsAI.inputTokens', monthUsage.input], ['settingsAI.outputTokens', monthUsage.output], ['settingsAI.requestCount', monthUsage.calls],
+                ] as const).map(([label, value]) => <div key={label}><dt className="text-mute">{t(label)}</dt><dd className="font-mono text-base font-semibold text-ink">{value.toLocaleString()}</dd></div>)}
+              </dl>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-mute">{t('settings.group.aiUsage')}</span>
                 <span className="text-base font-semibold text-ink font-mono">{monthUsage.total.toLocaleString()}</span>
                 <span className="text-xs text-mute">tokens</span>
-                <span className="text-xs text-mute">· {t('settingsAI.usageCalls', { n: monthUsage.calls })}</span>
                 {monthUsage.est && monthUsage.calls > 0 && (
                   <Stamp tone="white" className="bg-page border border-line">{t('settingsAI.usageEstimated')}</Stamp>
                 )}
@@ -364,19 +370,12 @@ const SettingsAI: React.FC<SettingsAIProps> = ({
                     })
                   : t('settingsAI.usageEmpty')}
               </p>
-              {monthUsage.calls > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {Object.entries(monthUsage.byFeature)
-                    .filter(([, b]) => b.input + b.output > 0 || b.calls > 0)
-                    .sort(([, a], [, b]) => (b.input + b.output) - (a.input + a.output))
-                    .map(([feat, b]) => (
-                      <span key={feat} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-page border border-line text-[11px] text-mute font-mono">
-                        <span className="font-sans">{USAGE_FEAT_KEYS[feat] ? t(USAGE_FEAT_KEYS[feat]) : feat}</span>
-                        <span>{(b.input + b.output).toLocaleString()}</span>
-                      </span>
-                    ))}
-                </div>
-              )}
+              <dl className="divide-y divide-line rounded-xl border border-line bg-page px-3 text-xs">
+                {Object.entries(USAGE_FEAT_KEYS).map(([feature, key]) => {
+                  const entry = monthUsage.byFeature[feature];
+                  return <div key={feature} className="flex justify-between gap-2 py-1.5"><dt>{t(key)}</dt><dd className="font-mono text-mute">{entry ? (entry.input + entry.output).toLocaleString() : '—'}</dd></div>;
+                })}
+              </dl>
             </div>
             {(monthUsage.calls > 0 || todayTokens > 0) && (
               <Btn type="button" size="sm" flat onClick={() => { clearUsage(); setUsageVer((v) => v + 1); }}>
@@ -404,13 +403,15 @@ const SettingsAI: React.FC<SettingsAIProps> = ({
             </Field>
           </div>
 
-          <div id="s-ai-per-feature" className={`scroll-mt-10 ${highlightCls(highlightId === 's-ai-per-feature')}`}>
-            <span className="block text-sm font-medium mb-1">{t('settingsAI.perFeature')}</span>
+          </section>
+          <section className="min-w-0 divide-y divide-line rounded-2xl border border-line bg-paper px-4">
+          <div id="s-ai-per-feature" className={`py-4 scroll-mt-10 ${highlightCls(highlightId === 's-ai-per-feature')}`}>
+            <h3 className="mb-1 flex items-center gap-2 font-semibold text-accent">{t('settingsAI.perFeature')}</h3>
             <span className="block text-xs text-mute mb-3 leading-relaxed">{t('settingsAI.perFeatureHint')}</span>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {AI_FEATURES.map((f) => (
-                <label key={f} className="block">
-                  <span className="block text-xs text-mute mb-1">{t(`m.aiFeat_${f}`)}</span>
+                <label key={f} className="grid grid-cols-[minmax(0,5rem)_minmax(0,1fr)] items-center gap-2">
+                  <span className="text-xs text-mute">{t(`m.aiFeat_${f}`)}</span>
                   <ModelPicker
                     value={config.featureModels?.[f] ?? ''}
                     onChange={(v) => setFeatureModel(f, v)}
@@ -423,11 +424,12 @@ const SettingsAI: React.FC<SettingsAIProps> = ({
             </div>
           </div>
 
-          <div id="s-ai-limits" className={`scroll-mt-10 ${highlightCls(highlightId === 's-ai-limits')}`}>
-            <span className="block text-sm font-medium mb-2.5">{t('settingsAI.limits')}</span>
+          <div id="s-ai-limits" className={`py-4 scroll-mt-10 ${highlightCls(highlightId === 's-ai-limits')}`}>
+            <h3 className="mb-2.5 flex items-center gap-2 font-semibold text-accent">{t('settingsAI.limits')}</h3>
             <div className="grid grid-cols-3 gap-3">
               {LIMIT_KINDS.map((kind) => (
-                <label key={kind} className="block">
+                <div key={kind} className="min-w-0">
+                  <label className="block">
                   <span className="block text-xs text-mute mb-1">{t(`settingsAI.limit_${kind}`)}</span>
                   <input
                     type="number"
@@ -443,16 +445,22 @@ const SettingsAI: React.FC<SettingsAIProps> = ({
                     }}
                     className={`${inputCls} font-mono`}
                   />
-                </label>
+                  </label>
+                  <input type="range" aria-label={t('settingsAI.adjustLimit', { task: t(`settingsAI.limit_${kind}`) })}
+                    min={1} max={LIMIT_MAX} step={1} value={limits[kind] ?? LIMIT_DEFAULTS[kind]}
+                    onChange={e => onPatch({ limits: { ...getAIConfig().limits, [kind]: e.currentTarget.valueAsNumber } })}
+                    className="mt-2 w-full accent-accent" />
+                </div>
               ))}
             </div>
             <span className="block mt-1.5 text-xs text-mute leading-relaxed">{t('settingsAI.limitsHint', { max: LIMIT_MAX })}</span>
           </div>
 
-          <div id="s-ai-temp" className={`scroll-mt-10 ${highlightCls(highlightId === 's-ai-temp')}`}>
-            <Field label={t('settingsAI.temperature')} right={String(config.temperature)} hint={t('settingsAI.temperatureHint')}>
+          <div id="s-ai-temp" className={`py-4 scroll-mt-10 ${highlightCls(highlightId === 's-ai-temp')}`}>
+            <Field label={<span className="flex items-center gap-2 font-semibold text-accent">{t('settingsAI.temperature')}</span>} right={String(config.temperature)} hint={t('settingsAI.temperatureHint')}>
               <input
                 type="range"
+                className="w-full accent-accent"
                 min="0"
                 max="2"
                 step="0.1"
@@ -460,6 +468,8 @@ const SettingsAI: React.FC<SettingsAIProps> = ({
                 onChange={(e) => onPatch({ temperature: parseFloat(e.target.value) })}
               />
             </Field>
+          </div>
+          </section>
           </div>
         </div>
       </SettingsFold>

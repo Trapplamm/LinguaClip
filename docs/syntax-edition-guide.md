@@ -4,9 +4,9 @@
 
 ## 安装和导入
 
-在 [Releases](https://github.com/TrappedLamm/LinguaClip/releases) 下载 Windows 安装包。如果安装包只在 [Actions](https://github.com/TrappedLamm/LinguaClip/actions) 提供，打开 `ivory-green-final` 上成功的 Windows build，从 Artifacts 下载并解压，然后运行其中的 `.exe`。
+在 [Releases](https://github.com/TrappedLamm/LinguaClip/releases) 下载已经发布的 Windows 安装包。本次 main 的多语言源码更新尚未发布新安装包，请以发布说明为准。如果安装包只在 [Actions](https://github.com/TrappedLamm/LinguaClip/actions) 提供，打开与所需版本对应的成功 Windows build，从 Artifacts 下载并解压，然后运行其中的 `.exe`。
 
-打开「学习 → 添加」，选择本机视频和德语 SRT；没有 SRT 时可用本地 Whisper 转写。建议核对字幕语种是否为德语。英语等语种仍可使用原有学习功能。
+打开「学习 → 添加」，选择本机视频和可选 SRT；没有 SRT 时可用本地 Whisper 转写。意群支持多语言字幕，译文目前为简体中文。已有素材语言设置优先，本地无法识别时由同一次意群分析请求判断；混合语言按各行实际语言处理。
 
 ## 从哪里开启
 
@@ -23,6 +23,6 @@
 
 ## 哪些操作消耗 Token
 
-在「设置 → AI」配置兼容接口。首次生成或重试缺失意群时，弹窗会列出待分析句数和预计 Token，确认后才提交分析。估算与实际用量可能不同，已分析的意群会缓存。
+在「设置 → AI」配置兼容接口。首次生成或重试缺失意群时，弹窗会列出待分析句数和预计 Token，确认后才提交分析。无需额外发送语言识别请求。估算与实际用量可能不同，已分析的意群会缓存。
 
 逐词跟随在本地运行，消耗 0 额外 AI Token。优先使用本地词时间轴，没有可用时间轴时按字长估算，亮词时点可能和发音略有偏差。拖动字幕、换主题和调整字号也不会提交分析请求。

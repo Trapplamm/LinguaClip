@@ -24,7 +24,11 @@ await build({
     },
   }],
 });
-const { parseWords, wordsInLine, wordSpans, playSpan, WORD_LEAD_SEC, WORD_TAIL_SEC, WORD_MIN_SEC, PLAY_FROM_LEAD_SEC } = await import(out);
+const { parseWords, wordsInLine, wordSpans, playbackWordSpans, playSpan, WORD_LEAD_SEC, WORD_TAIL_SEC, WORD_MIN_SEC, PLAY_FROM_LEAD_SEC } = await import(out);
+
+assert.deepEqual(playbackWordSpans(['Ä!', 'wir']), [[0, 0.25], [0.25, 1]]);
+assert.deepEqual(playbackWordSpans(['Ä!', 'wir'], [{ w: 'else', from: 0.5, to: 0.9 }]), [[0, 0.25], [0.25, 1]]);
+assert.deepEqual(playbackWordSpans(['Ä!', 'wir'], [{ w: 'Ä', from: 0.07, to: 0.12 }, { w: 'wir', from: 0.5, to: 0.89 }]), [[0.07, 0.12], [0.5, 0.89]]);
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≈ ${b}`);
 

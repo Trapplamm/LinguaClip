@@ -27,11 +27,11 @@ globalThis.localStorage = {
 const entry = join(tmpdir(), `shadowing-entry-${process.pid}.ts`);
 const out = join(tmpdir(), `shadowing-bundle-${process.pid}.mjs`);
 writeFileSync(entry, `
-export * from '${process.cwd()}/utils/shadowing';
-export * from '${process.cwd()}/utils/lemmatize';
-export * from '${process.cwd()}/utils/recorder';
-export * from '${process.cwd()}/utils/storage';
-export * from '${process.cwd()}/utils/shortcuts';
+export * from '${process.cwd().replaceAll('\\', '/')}/utils/shadowing';
+export * from '${process.cwd().replaceAll('\\', '/')}/utils/lemmatize';
+export * from '${process.cwd().replaceAll('\\', '/')}/utils/recorder';
+export * from '${process.cwd().replaceAll('\\', '/')}/utils/storage';
+export * from '${process.cwd().replaceAll('\\', '/')}/utils/shortcuts';
 `);
 await build({
   entryPoints: [entry],

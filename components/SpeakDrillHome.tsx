@@ -57,7 +57,7 @@ export const DrillShell: React.FC<{
       <div className="flex items-center gap-2 shrink-0">{right}</div>
     </header>
     <div className="flex-1 min-h-0 overflow-y-auto px-6 py-8">
-      <div className="w-full max-w-3xl mx-auto">{children}</div>
+      <div className="w-full max-w-4xl mx-auto">{children}</div>
     </div>
   </div>
 );

@@ -157,8 +157,9 @@ const GrowthArchiveModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 </div>
               </section>
 
+              <div className="grid items-start gap-3 sm:grid-cols-2">
               {recentMonths.length > 0 && (
-                <section className="space-y-2.5 pt-1 border-t border-line">
+                <section className="space-y-2.5 rounded-xl border border-line bg-paper p-3">
                   <h3 className="text-xs font-semibold tracking-wider text-mute uppercase">{t('archive.monthlyHours')}</h3>
                   <div className="flex items-end gap-2 h-24 pt-2">
                     {recentMonths.map((m, i) => {
@@ -177,7 +178,7 @@ const GrowthArchiveModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 </section>
               )}
 
-              <section className="space-y-2.5 pt-1 border-t border-line">
+              <section className="space-y-2.5 rounded-xl border border-line bg-paper p-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="text-xs font-semibold tracking-wider text-mute uppercase">{t('archive.vocabTrend')}</h3>
                   <div className="flex items-center gap-4 text-xs text-mute tabular-nums">
@@ -216,6 +217,7 @@ const GrowthArchiveModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 )}
               </section>
 
+              </div>
               <section className="space-y-2.5 pt-1 border-t border-line">
                 <h3 className="text-xs font-semibold tracking-wider text-mute uppercase">{t('archive.milestones')}</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

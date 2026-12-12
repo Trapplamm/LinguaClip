@@ -138,7 +138,7 @@ const first = v => v && new Uint8Array(v)[0];
 }
 
 // --- page parsers, in Chrome ---
-const PW = join(homedir(), '.cache/linguaclip-e2e');
+const PW = process.env.LINGUACLIP_E2E_DIR || join(homedir(), '.cache/linguaclip-e2e');
 assert.ok(existsSync(join(PW, 'node_modules/playwright')), `Playwright missing: run node dev/e2e/run.mjs once (installs into ${PW})`);
 const iife = (await build({
   entryPoints: ['utils/dictVoice.ts'], bundle: true, format: 'iife', globalName: 'DV', write: false,

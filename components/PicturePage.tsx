@@ -318,7 +318,7 @@ const PicturePage: React.FC<PicturePageProps> = ({ record: initialRecord, onExit
             <ArrowLeft size={16} /> {t('picture.back')}
           </Btn>
           <div className="min-w-0 flex items-baseline gap-2 truncate">
-            <h1 className="text-[15px] font-semibold truncate" title={record.displayName}>{record.displayName}</h1>
+            <h1 className="text-[16px] font-semibold text-accent truncate" title={record.displayName}>{record.displayName}</h1>
             <span className="text-xs text-mute truncate" data-testid="picture-header-meta">
               {t('picture.headerMeta', {
                 lang: langName(lang, uiLang, lang),
@@ -364,7 +364,7 @@ const PicturePage: React.FC<PicturePageProps> = ({ record: initialRecord, onExit
       </header>
 
       <main className="flex-1 overflow-y-auto isolate">
-        <div className="max-w-[920px] mx-auto px-5 py-4 space-y-3">
+        <div className="mx-auto grid max-w-[1260px] items-start gap-5 px-5 py-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <PictureStage
             imgSrc={imgSrc}
             imageMissing={imageMissing}

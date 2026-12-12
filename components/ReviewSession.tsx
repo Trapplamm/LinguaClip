@@ -244,11 +244,24 @@ const ReviewSession: React.FC<{
   });
 
   const hidden = done || silent || missing || front0;
+  const wordRoom = isWord && !reviewPic;
 
   return (
-    <div ref={rootRef} data-review-session onKeyDown={e => e.stopPropagation()} className={`fixed inset-0 z-50 ${silent ? 'bg-page' : 'bg-black'} flex flex-col fade-in`}>
+    <div ref={rootRef} data-review-session onKeyDown={e => e.stopPropagation()} className={`fixed inset-0 z-50 ${silent || wordRoom ? 'bg-paper' : 'bg-black'} flex flex-col fade-in`}>
       {/* Same room as practice for audio/video cards; silent cards drop the black video box, picture cards show their highlighted scene. */}
-      {silent ? (
+      {wordRoom ? (
+        <div className="relative shrink-0 border-b border-line bg-page pt-16">
+          <ReviewHeader done={done} canRemove={canRemove} current={idx + 1} total={queue.length} onQuit={quit} onRemove={remove} />
+          {!silent && <details key={card?.id} className={`mx-auto max-w-sm ${hidden ? 'hidden' : 'px-4 pb-2 text-sm text-mute'}`}>
+            <summary className="cursor-pointer py-1 text-center">{t('review.sourcePreview')}</summary>
+            <div className="relative aspect-video overflow-hidden rounded-lg bg-black">
+              {clip.video('block w-full h-full object-contain')}
+              {source?.image && <img ref={shotRef} src={videoSrcFromPath(source.image)} alt="" className="absolute inset-0 w-full h-full object-contain" />}
+              {card && !hidden && <SubtitleMask videoId={card.videoId} media={source?.image ? shotRef : clip.ref} edit={false} />}
+            </div>
+          </details>}
+        </div>
+      ) : silent ? (
         !done && reviewPic ? (
           <ReviewPictureStage pic={reviewPic} turned={turned}>
             <ReviewHeader done={done} canRemove={canRemove} current={idx + 1} total={queue.length} onQuit={quit} onRemove={remove} />
@@ -269,7 +282,7 @@ const ReviewSession: React.FC<{
         </div>
       )}
 
-      <section className={`relative ${silent && !(!done && reviewPic) ? 'flex-1' : '-mt-6 min-h-[340px] rounded-t-3xl'} bg-page flex flex-col`} style={silent && !(!done && reviewPic) ? undefined : { flex: isWord && turned ? '55 1 0' : '40 1 0' }}>
+      <section className={`relative ${(wordRoom || silent && !(!done && reviewPic)) ? 'flex-1 min-h-0' : '-mt-6 min-h-[340px] rounded-t-3xl'} bg-paper flex flex-col`} style={wordRoom || silent && !(!done && reviewPic) ? undefined : { flex: isWord && turned ? '55 1 0' : '40 1 0' }}>
         {!done && <ReviewProgress idx={idx} total={queue.length} videoName={card?.videoName} />}
 
         <div className="flex-1 min-h-0 overflow-y-auto px-6 lg:px-24 py-5 flex flex-col">

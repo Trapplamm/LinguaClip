@@ -54,6 +54,7 @@ export function useReaderClip({
   const [clip, setClip] = useState<ReaderClip | null>(null);
   const [paused, setPaused] = useState(false);
   const [now, setNow] = useState(0);
+  const [duration, setDuration] = useState(0);
   const playRef = useRef(play);
   playRef.current = play;
   const pathRef = useRef(videoPath);
@@ -62,6 +63,7 @@ export function useReaderClip({
   const run = useCallback((c: ReaderClip) => {
     const path = pathRef.current;
     if (!path) return;
+    setNow(c.from);
     setClip(c);
     setPaused(false);
     playRef.current({ path, offset: 0 }, c.from, c.to, () => setClip(k => (k === c ? { ...c, done: true } : k)));
@@ -87,11 +89,15 @@ export function useReaderClip({
 
   // Which line the player is on, for the highlight (and to keep it in view while playing on).
   useEffect(() => {
-    if (!clip) return;
+    if (!clip || clip.done) return;
     let raf = 0;
+    let measured = 0;
     const tick = () => {
       const v = vref.current;
-      if (v) setNow(n => (Math.abs(n - v.currentTime) > 0.05 ? v.currentTime : n));
+      if (v) {
+        setNow(n => (Math.abs(n - v.currentTime) > 0.05 ? v.currentTime : n));
+        if (Number.isFinite(v.duration) && measured !== v.duration) { measured = v.duration; setDuration(measured); }
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -100,6 +106,13 @@ export function useReaderClip({
 
   const done = !!clip?.done;
   const playingId = !clip || done ? null : clip.kind === 'line' ? clip.line!.id : lines[lineAt(lines, now)]?.id ?? null;
+
+  const seekMedia = (seconds: number) => {
+    const media = vref.current;
+    if (!clip || !media) return;
+    if (clip.kind === 'from' && !clip.done) { media.currentTime = seconds; setNow(seconds); }
+    else run({ kind: 'from', view: clip.view, from: seconds, to: Number.MAX_VALUE });
+  };
 
   // --- Where reading stopped & follow-scroll coordination ---
   // The top line on screen is kept when scrolling settles and on leaving. Scrolling back to it
@@ -199,7 +212,7 @@ export function useReaderClip({
     : t('reader.clipSection', { n: clip.section! + 1, time: formatTimeCode(now), end: formatTimeCode(clip.to) });
 
   return {
-    scroller, noteRef, video, clip, paused, done, playingId, status,
+    scroller, noteRef, video, clip, paused, done, playingId, status, now, duration, mediaRef: vref, seekMedia,
     autoClip, setAutoClipPref, size, setSizePref, asideW,
     lineClip, onListen, onView, playOn, playSection, closePlayer, togglePause,
     touched, onScroll, jumpTo, scrollToLine, scrollToSection, flushPlace, leaveForWay,

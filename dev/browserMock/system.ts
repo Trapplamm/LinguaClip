@@ -103,6 +103,7 @@ export async function handleSystem(cmd: string, args: Args): Promise<unknown> {
       return (args.paths as string[]).join('/').replace(/\/+/g, '/');
     case 'write_cache':
       cache.set(`${DEV_HOME}/Movies/LinguaClip/${args.id}.${args.kind}.json`, args.text);
+      if (args.kind === 'syntax') cache.set(`${DEV_HOME}/Videos/LinguaClip/${args.id}.syntax.json`, args.text);
       return null;
     case 'plugin:opener|open_url':
       window.open(args.url, '_blank');

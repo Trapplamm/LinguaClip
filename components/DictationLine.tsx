@@ -15,6 +15,9 @@ import { useJaVersion } from '../utils/japanese';
 import { wordSpans } from '../utils/wordTimes';
 import type { Word } from '../utils/resegment';
 
+import { SyntaxChunks, SyntaxHints, syntaxTint } from './SyntaxChunks';
+import { syntaxTone, syntaxWordStyles, type SyntaxLine, type SyntaxPalette } from '../utils/syntaxCache';
+
 // Dictation line: one input box per word (INPUT), then a word-by-word comparison (FEEDBACK).
 // Word lookup is delegated to Studio via onLookup.
 interface Props {
@@ -36,6 +39,9 @@ interface Props {
   onResult?: (o: { correct: boolean; helped: boolean }) => void;
   extra?: React.ReactNode; // shown beside the feedback's forward button
   inputExtra?: React.ReactNode; // shown beside the input bar's reveal button
+  syntax?: SyntaxLine | null;
+  syntaxPalette?: SyntaxPalette;
+  videoId?: string;
   // Japanese: when the line may re-split (the practice page decides, so its blanks
   // and these boxes always count the same split). Omitted: re-split until typed in.
   splitVersion?: number;
@@ -61,7 +67,7 @@ export const slotEm = (word: string) =>
 // Typing and the answer share one setting, so submitting changes colours, not positions.
 export const LINE = 'flex flex-wrap justify-center items-baseline gap-x-[0.3em] font-serif text-[38px] leading-[54px]';
 
-const DictationLine: React.FC<Props> = ({ targetText, mode, onComplete, onStartInput, onReplay, onLookup, onTogglePlay, blanks, nextLabel, hideNext, onResult, extra, inputExtra, splitVersion, timedWords, inReview, onFastPass, onEmptyChange }) => {
+const DictationLine: React.FC<Props> = ({ targetText, mode, onComplete, onStartInput, onReplay, onLookup, onTogglePlay, blanks, nextLabel, hideNext, onResult, extra, inputExtra, syntax, syntaxPalette = 'grammar', videoId, splitVersion, timedWords, inReview, onFastPass, onEmptyChange }) => {
   const t = useT();
   // A Japanese line is re-split when its dictionary or AI cut points arrive, but
   // never under the user's fingers: once something is typed the split holds.
@@ -352,6 +358,8 @@ const DictationLine: React.FC<Props> = ({ targetText, mode, onComplete, onStartI
           })}
         </p>
 
+        {syntax && <SyntaxChunks line={syntax} text={targetText} videoId={videoId} palette={syntaxPalette} onWord={onLookup} reading
+          wrong={new Set(wordTokens.flatMap((token, i) => wrong.has(token.index) ? [i] : []))} centered />}
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
           <span className="text-[13px] text-mute">{inputs.some((w, i) => isBlank(i) && w.trim()) ? t('dictation.score', { right: typed - wrong.size, total: typed }) : t('dictation.revealed')}</span>
           {!hideNext && (
@@ -366,14 +374,17 @@ const DictationLine: React.FC<Props> = ({ targetText, mode, onComplete, onStartI
   }
 
   // INPUT / LISTENING mode
+  const syntaxStyles = syntax ? syntaxWordStyles(syntax, wordTokens.map(t => t.value)) : [];
   return (
     <div className="w-full">
+      {syntax && <SyntaxHints line={syntax} palette={syntaxPalette} />}
       <form onSubmit={submit} className={`${LINE} pt-4`}>
         {groups.map((g, gi) => {
           const punct = g.punct && <span className="text-mute select-none">{g.punct}</span>;
           if (g.wi < 0) return <span key={g.key}>{punct}</span>;
           const i = g.wi;
           const tk = g.word!;
+          const syntaxStyle = syntaxStyles[i];
           if (!isBlank(i)) {
             return (
               <span key={g.key} className="inline-flex items-baseline">
@@ -391,7 +402,7 @@ const DictationLine: React.FC<Props> = ({ targetText, mode, onComplete, onStartI
           return (
             <span key={g.key} className="relative inline-flex items-baseline">
               {/* The slot grows with what you type; once the word is right it shrinks to fit, so the line reads like prose. */}
-              <span className="inline-grid" style={{ minWidth: ok ? 0 : `${slotEm(tk.value) + 0.3}em` }}>
+              <span className="inline-grid rounded-t-md px-1" style={{ minWidth: ok ? 0 : `${slotEm(tk.value) + 0.3}em`, backgroundColor: syntaxStyle ? syntaxTint(syntaxTone(syntaxPalette, syntaxStyle.role, syntaxStyle.chunkIndex), 0.14) : undefined }}>
                 <input
                   ref={el => { refs.current[i] = el; }}
                   type="text"

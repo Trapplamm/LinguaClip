@@ -11,7 +11,7 @@ export const toneBg: Record<Tone, string> = {
   paper: 'bg-paper text-ink',
   shade: 'bg-shade text-ink',
   accent: 'bg-accent text-white',
-  'accent-soft': 'bg-accent-soft text-accent',
+  'accent-soft': 'bg-accent-soft text-accent-ink',
   ink: 'bg-ink text-inverse',
 };
 

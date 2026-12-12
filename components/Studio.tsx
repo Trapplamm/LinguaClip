@@ -7,6 +7,9 @@ import { useBreakdown } from '../hooks/useBreakdown';
 import { useCachedTrans } from '../hooks/useCachedTrans';
 import { Btn, MenuItem } from './ui';
 import DictationLine from './DictationLine';
+import { SyntaxStatus, SyntaxEstimateDialog } from './SyntaxStatus';
+import { prepareSyntax } from '@pro';
+import { useSyntax } from '../hooks/useSyntax';
 import { JaBanner } from './JaSetup';
 import BlurLine from './BlurLine';
 import Transport from './Transport';
@@ -210,6 +213,10 @@ const Studio: React.FC = () => {
   const feedbackTrans = mode === PracticeMode.FEEDBACK && watchTrans && lineIndex >= 0 ? cachedTrans?.[lineIndex] ?? null : null;
 
   const dictLang = useMemo(() => resolveDictLang(videoLang, lineTexts), [videoLang, lineTexts]);
+  const syntaxAvailable = lineTexts.some(text => text.trim());
+  const syntax = useSyntax(prepareSyntax, videoId, lineTexts, syntaxAvailable, syntaxAvailable && !isBlur && mode === PracticeMode.FEEDBACK, dictLang);
+  const syntaxLine = syntax.lines?.[lineIndex];
+  const syntaxToggle = syntaxAvailable && <Btn type="button" size="sm" tone={syntax.enabled ? 'ink' : 'white'} aria-pressed={syntax.enabled} onClick={syntax.toggle}>{t('syntax.hints')}</Btn>;
   const { def, lookup, explain, closeDef } = useLookup(dictLang, currentSub?.text ?? '', aroundOf(fullSubtitles, lineIndex));
   const [tutorTarget, setTutorTarget] = useState<TutorTarget | null>(null);
   const tutorReady = canAskTutor();
@@ -347,7 +354,7 @@ const Studio: React.FC = () => {
       </div>
 
       {/* --- The white sheet: where you are in the part, the line you work on, the remote --- */}
-      <section className="relative min-h-[340px] bg-page rounded-t-3xl flex flex-col" style={{ flex: `${100 - videoShare} 1 0` }}
+      <section className="relative min-h-[340px] rounded-t-3xl border-t border-line bg-page flex flex-col" style={{ flex: `${100 - videoShare} 1 0` }}
         aria-label={t('studio.lineCount', { current: stripAt + 1, total: stripLines.length })}>
         <div className="px-6 lg:px-24 pt-6">
           <Timeline lines={stripLines} current={stripAt} watch={watch} onPick={id => (id === currentSub?.id ? actions.onReplayCurrent() : subtitles.some(s => s.id === id) && actions.onJumpToSaved(id))}
@@ -360,7 +367,7 @@ const Studio: React.FC = () => {
         {/* The pinned key table takes its own column, so it never covers the line however small the window. */}
         <div className="flex-1 min-h-0 flex">
         <div className="flex-1 min-w-0 overflow-y-auto px-6 lg:px-24 py-5 flex flex-col">
-          <div className="mt-[2vh] w-full max-w-4xl mx-auto flex flex-col items-center gap-4 text-center">
+          <div className="w-full max-w-4xl mx-auto flex flex-col items-center gap-4 rounded-2xl border border-line bg-paper px-4 py-5 text-center sm:px-8">
               {isJa && <JaBanner />}
               {!currentSub ? (
                 <span className="font-serif italic text-mute text-xl">{t('studio.endOfPart')}</span>
@@ -371,7 +378,8 @@ const Studio: React.FC = () => {
                 </div>
               ) : isBlur ? (
                 <div className="flex flex-col items-center gap-5">
-                  <BlurLine key={currentSub.id} text={currentSub.text} onLookup={lookup} onReveal={() => { record('blur'); growth.noteMissed(currentSub.id); if (dictLang) void recordVocabListenMissed(dictLang, currentSub.text).catch(console.error); }} />
+                  {syntaxToggle}
+                  <BlurLine key={currentSub.id} text={currentSub.text} syntax={syntaxLine} palette={syntax.palette} videoId={videoId} onLookup={lookup} onReveal={() => { record('blur'); growth.noteMissed(currentSub.id); if (dictLang) void recordVocabListenMissed(dictLang, currentSub.text).catch(console.error); }} />
                   {isStep && (!isPlaying || loopOn) && (
                     <Btn tone="accent" onClick={actions.onContinue}>{t('common.nextLine')} <ChevronRight size={16} /></Btn>
                   )}
@@ -417,14 +425,17 @@ const Studio: React.FC = () => {
                     timedWords={timedWords}
                     onLookup={lookup}
                     extra={offerBtn}
-                    inputExtra={bdBtn}
+                    inputExtra={<>{bdBtn}{syntaxToggle}</>}
+                    syntax={syntaxLine}
+                    syntaxPalette={syntax.palette}
+                    videoId={videoId}
                     onResult={o => {
                       if (!o.correct) { record('wrong'); growth.noteMissed(currentSub.id); if (dictLang) void recordVocabListenMissed(dictLang, currentSub.text).catch(console.error); }
                       else if (o.helped) { record('peek'); growth.noteMissed(currentSub.id); if (dictLang) void recordVocabListenMissed(dictLang, currentSub.text).catch(console.error); }
                       else if (dictLang) void recordVocabListenKnown(dictLang, currentSub.text).catch(console.error);
                     }}
                   />
-                  {feedbackTrans && (
+                  {feedbackTrans && !syntaxLine && (
                     <p data-studio-trans className="max-w-2xl text-sm text-mute leading-relaxed fade-in">
                       {feedbackTrans}
                     </p>
@@ -437,6 +448,8 @@ const Studio: React.FC = () => {
                 </>
               )}
               {(bdActive || isBlur) && offerBtn}
+              <SyntaxStatus progress={syntax.progress} retry={syntax.retry} />
+              {syntax.estimate && <SyntaxEstimateDialog estimate={syntax.estimate} confirm={syntax.confirm} cancel={syntax.cancel} />}
               {currentSub && !watching && !bdActive && <ShadowingBar shadow={shadow} variant="sheet" />}
           </div>
         </div>

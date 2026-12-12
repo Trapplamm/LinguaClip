@@ -60,7 +60,7 @@ export const WordFace: React.FC<{ card: ReviewCard; front: WordFront; turned: bo
   const bareWord = useMemo(() => barePictureWord(word, card.videoId), [word, card.videoId]);
   const head = useMemo(() => hasKanji(word) ? furigana(word, readingOf(word)) : [{ s: word }], [word, jaVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!turned) return (
-    <div className="flex flex-col items-center gap-4 fade-in">
+    <div className="w-full max-w-3xl rounded-2xl border border-line bg-page px-5 py-8 flex flex-col items-center gap-4 fade-in">
       <p className="text-[13px] text-mute">{t(front === 'word' ? 'review.frontWord' : 'review.frontSentence')}</p>
       {front === 'word'
         ? <p className="font-serif text-[64px] font-semibold leading-tight">{word}</p>
@@ -68,7 +68,7 @@ export const WordFace: React.FC<{ card: ReviewCard; front: WordFront; turned: bo
     </div>
   );
   return (
-    <div className="w-full max-w-3xl flex flex-col gap-4 text-left fade-in">
+    <div className="w-full max-w-3xl rounded-2xl border border-line bg-page p-5 sm:p-8 flex flex-col gap-4 text-left fade-in">
       <p className="font-serif text-[48px] font-semibold leading-[1.3]">
         {head.map((p, k) => p.rt ? <ruby key={k}>{p.s}<rt>{p.rt}</rt></ruby> : <span key={k}>{p.s}</span>)}
       </p>
@@ -109,11 +109,11 @@ export const GradeBar: React.FC<{ due: Record<Grade, number> | null; now: number
   return (
     <div className="flex gap-2.5">
       {GRADES.map(g => (
-        <button key={g} type="button" onClick={e => { e.currentTarget.blur(); onGrade(g); }}
-          className={`press w-[132px] h-[58px] rounded-2xl flex flex-col items-center justify-center gap-0.5 ${g === suggest ? 'border-2 border-accent bg-accent-soft' : 'border border-line bg-page'}`}>
+        <button key={g} data-grade={g} type="button" onClick={e => { e.currentTarget.blur(); onGrade(g); }}
+          className={`review-rating press w-[clamp(64px,16vw,132px)] h-[58px] rounded-xl flex flex-col items-center justify-center gap-0.5 ${g === suggest ? 'border-2 border-accent bg-accent-soft' : 'border border-line bg-page'}`}>
           <span className="flex items-center gap-1.5">
             <span className="text-[11px] text-mute">{g === suggest ? `${keyLabel(`review.g${g}`)} · ${keyLabel('review.suggest')}` : keyLabel(`review.g${g}`)}</span>
-            <span className={`text-[15px] font-semibold ${g === Rating.Again ? 'text-accent' : 'text-ink'}`}>{t(`grade.${g}` as 'grade.1')}</span>
+            <span className="text-[15px] font-semibold">{t(g === Rating.Again ? 'review.gradeForgot' : g === Rating.Good ? 'review.gradeRemembered' : g === Rating.Hard ? 'grade.2' : 'grade.4')}</span>
           </span>
           <span className="text-xs text-mute">{when(g)}</span>
         </button>

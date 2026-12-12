@@ -18,11 +18,11 @@ import { join } from 'node:path';
 const entry = join(tmpdir(), `speak-drill-card-entry-${process.pid}.ts`);
 const out = join(tmpdir(), `speak-drill-card-bundle-${process.pid}.mjs`);
 writeFileSync(entry, `
-export * from '${process.cwd()}/utils/speakDrillAlign';
-export { createSpeakAsrInstaller } from '${process.cwd()}/utils/speakAsrInstall';
-export { createSilenceState, shouldSilenceStop } from '${process.cwd()}/utils/shadowing';
-export { zh } from '${process.cwd()}/utils/i18n.zh';
-export { en } from '${process.cwd()}/utils/i18n.en';
+export * from '${process.cwd().replaceAll('\\', '/')}/utils/speakDrillAlign';
+export { createSpeakAsrInstaller } from '${process.cwd().replaceAll('\\', '/')}/utils/speakAsrInstall';
+export { createSilenceState, shouldSilenceStop } from '${process.cwd().replaceAll('\\', '/')}/utils/shadowing';
+export { zh } from '${process.cwd().replaceAll('\\', '/')}/utils/i18n.zh';
+export { en } from '${process.cwd().replaceAll('\\', '/')}/utils/i18n.en';
 `);
 
 await build({

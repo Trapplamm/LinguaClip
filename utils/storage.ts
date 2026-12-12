@@ -30,6 +30,58 @@ export const formatTimeCode = (seconds: number): string => {
   return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 };
 
+const WATCH_SYNTAX_LAYOUT_KEY = 'linguaclip_watch_syntax_layout';
+export type WatchSyntaxLayout = 'auto' | 'dock' | 'overlay';
+export type WatchSyntaxDisplay = { layout: WatchSyntaxLayout; locked: boolean; dockHeight: number; dockX: number; dockY: number; dockScale: number; overlayScale: number; overlayOffset: number };
+export const DEFAULT_WATCH_SYNTAX_DISPLAY: WatchSyntaxDisplay = { layout: 'auto', locked: true, dockHeight: 164, dockX: 0, dockY: 0, dockScale: 1.1, overlayScale: 1.1, overlayOffset: 0 };
+
+export function getWatchSyntaxDisplay(): WatchSyntaxDisplay {
+  try {
+    const saved = JSON.parse(localStorage.getItem(WATCH_SYNTAX_LAYOUT_KEY) ?? 'null');
+    const number = (key: 'dockHeight' | 'dockX' | 'dockY' | 'dockScale' | 'overlayScale' | 'overlayOffset', min: number, max: number) =>
+      Number.isFinite(saved?.[key]) ? Math.max(min, Math.min(max, saved[key])) : DEFAULT_WATCH_SYNTAX_DISPLAY[key];
+    return { layout: saved?.layout === 'dock' || saved?.layout === 'overlay' ? saved.layout : 'auto', locked: saved?.locked !== false,
+      dockHeight: number('dockHeight', 104, 360), dockX: number('dockX', -25, 25), dockY: number('dockY', -56, 56),
+      dockScale: number('dockScale', 0.8, 1.8), overlayScale: number('overlayScale', 0.8, 1.8), overlayOffset: number('overlayOffset', -96, 96) };
+  } catch { return DEFAULT_WATCH_SYNTAX_DISPLAY; }
+}
+
+export function saveWatchSyntaxDisplay(value: WatchSyntaxDisplay): void {
+  try { localStorage.setItem(WATCH_SYNTAX_LAYOUT_KEY, JSON.stringify(value)); } catch { /* unavailable */ }
+}
+
+const WATCH_SYNTAX_BOX_KEY = 'linguaclip_watch_syntax_box';
+export type WatchSyntaxBox = { xPct: number; yPct: number; scale: number };
+export const DEFAULT_WATCH_SYNTAX_BOX: WatchSyntaxBox = { xPct: 50, yPct: 100, scale: 1.1 };
+
+export function getWatchSyntaxBox(): WatchSyntaxBox | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(WATCH_SYNTAX_BOX_KEY) ?? 'null');
+    if (v && [v.xPct, v.yPct, v.scale].every(Number.isFinite)) {
+      return { xPct: Math.max(0, Math.min(100, v.xPct)), yPct: Math.max(0, Math.min(100, v.yPct)), scale: Math.max(0.8, Math.min(1.8, v.scale)) };
+    }
+  } catch { /* storage unavailable or invalid */ }
+  return null;
+}
+
+export function saveWatchSyntaxBox(value: WatchSyntaxBox | null) {
+  try {
+    if (value) localStorage.setItem(WATCH_SYNTAX_BOX_KEY, JSON.stringify(value));
+    else localStorage.removeItem(WATCH_SYNTAX_BOX_KEY);
+  } catch { /* storage unavailable */ }
+}
+
+const SYNTAX_PALETTE_KEY = 'linguaclip_syntax_palette';
+
+export function getSyntaxPalette(): import('./syntaxCache').SyntaxPalette {
+  try { if (localStorage.getItem(SYNTAX_PALETTE_KEY) === 'sequence') return 'sequence'; } catch { /* storage unavailable */ }
+  return 'grammar';
+}
+
+export function setSyntaxPalette(palette: import('./syntaxCache').SyntaxPalette): void {
+  try { localStorage.setItem(SYNTAX_PALETTE_KEY, palette); } catch { /* storage unavailable */ }
+}
+
 // --- Practice Config Storage ---
 
 // A practice session should have an end you can see from the start: four

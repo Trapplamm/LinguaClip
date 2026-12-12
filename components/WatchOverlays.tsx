@@ -1,4 +1,6 @@
 // 看剧页浮层与设置菜单拆分子组件（B1.3）：收口列表、总结、查词、追问抽屉与字幕纠错弹窗，保持 WatchPage ≤ 500 行。
+import { SyntaxDialog } from './SyntaxStatus';
+import type { SyntaxPalette } from '../utils/syntaxCache';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Bookmark, Check, Maximize2, Minimize2, MoreHorizontal, Pause, Play, Repeat, RotateCcw } from 'lucide-react';
 import type { Subtitle, VideoRecord } from '../types';
@@ -16,7 +18,42 @@ import type { DictLang } from '../utils/dictionary';
 import type { ReviewCard } from '../utils/review';
 import type { WordSaveOutcome } from '../utils/storyStudio';
 import { SPEEDS } from '../utils/speedPref';
-import { formatTimeCode, type WatchPrefs, type WatchSubs } from '../utils/storage';
+import { type WatchSyntaxDisplay, formatTimeCode, type WatchPrefs, type WatchSubs } from '../utils/storage';
+
+type SyntaxMenu = Pick<ReturnType<typeof import('../hooks/useSyntax').useSyntax>, 'enabled' | 'toggle' | 'palette' | 'setPalette'>;
+
+export function WatchSyntaxOptions({ display, update, palette, onPalette, docked, scale, onScale, reset, close }: {
+  display: WatchSyntaxDisplay; update: (patch: Partial<WatchSyntaxDisplay>) => void;
+  palette: SyntaxPalette; onPalette: (palette: SyntaxPalette) => void; docked: boolean; scale: number; onScale: (scale: number) => void; reset: () => void; close: () => void;
+}) {
+  const t = useT();
+  return (
+    <SyntaxDialog title={t('syntax.options')} cancel={close}>
+      <div className="space-y-2">
+        <p className="text-sm text-mute">{t('syntax.layout')}</p>
+        <Seg value={display.layout} onChange={layout => update({ layout })}
+          options={(['auto', 'dock', 'overlay'] as const).map(value => ({ value, label: t(`syntax.choice_${value}`) }))} />
+        <p className="pt-2 text-sm text-mute">{t('syntax.palette')}</p>
+        <Seg value={palette} onChange={onPalette}
+          options={(['grammar', 'sequence'] as const).map(value => ({ value, label: t(`syntax.${value}`) }))} />
+      </div>
+      <label className="mt-4 block text-sm">
+        <span className="flex justify-between gap-3">{t('syntax.size')} <output>{scale.toFixed(2)}×</output></span>
+        <input type="range" min={0.8} max={1.8} step={0.05} className="mt-1 w-full accent-accent" value={scale} onChange={e => onScale(e.currentTarget.valueAsNumber)} />
+      </label>
+      <label className="mt-3 block text-sm">
+        <span className="flex justify-between gap-3">{t('syntax.verticalOffset')} <output>{Math.round(docked ? display.dockY : display.overlayOffset)} px</output></span>
+        <input type="range" min={docked ? -56 : -96} max={docked ? 56 : 96} className="mt-1 w-full accent-accent"
+          value={docked ? display.dockY : display.overlayOffset}
+          onChange={e => update(docked ? { dockY: e.currentTarget.valueAsNumber } : { overlayOffset: e.currentTarget.valueAsNumber })} />
+      </label>
+      <div className="mt-5 flex flex-wrap justify-between gap-2">
+        <Btn size="sm" flat onClick={reset}>{t('syntax.resetBox')}</Btn>
+        <Btn size="sm" tone="ink" onClick={close}>{t('dialog.ok')}</Btn>
+      </div>
+    </SyntaxDialog>
+  );
+}
 
 const SUBS: WatchSubs[] = ['show', 'blur', 'hide'];
 
@@ -25,6 +62,11 @@ export const WatchMoreMenu: React.FC<{
   setPrefs: (patch: Partial<WatchPrefs>) => void;
   toggleAutoPause: () => void;
   toggleBilingual: () => void;
+  syntax?: SyntaxMenu;
+  onGermanOnly?: () => void;
+  openSyntaxOptions?: () => void;
+  syntaxDisplay?: WatchSyntaxDisplay;
+  onSyntaxDisplay?: (patch: Partial<WatchSyntaxDisplay>) => void;
   speed: number;
   setSpeed: (s: number) => void;
   loopTimes: LoopTimes;
@@ -37,7 +79,7 @@ export const WatchMoreMenu: React.FC<{
   keyOf: (id: string) => string;
   legend: [string, string][];
 }> = ({
-  prefs, setPrefs, toggleAutoPause, toggleBilingual, speed, setSpeed, loopTimes,
+  prefs, setPrefs, toggleAutoPause, toggleBilingual, syntax, onGermanOnly, openSyntaxOptions, syntaxDisplay, onSyntaxDisplay, speed, setSpeed, loopTimes,
   ankiReady, ankiIdle, hasTarget, toAnki, onAskTutor, maskItems, keyOf, legend,
 }) => {
   const t = useT();
@@ -48,10 +90,18 @@ export const WatchMoreMenu: React.FC<{
   return (
     <Menu
       up
-      className="w-[280px]"
+      className="w-[280px] max-h-[calc(100vh-108px)] overflow-y-auto overscroll-contain"
       items={[
         { label: onOff(t('watch.autoPause'), prefs.autoPause), title: withKey(t('watch.autoPauseTitle'), keyOf('autoPause')), onClick: toggleAutoPause },
-        { label: onOff(t('watch.bilingual'), prefs.watchTrans), onClick: toggleBilingual },
+        { label: onOff(t('watch.bilingual'), prefs.watchTrans && !syntax?.enabled), onClick: toggleBilingual },
+        ...(syntax && onGermanOnly ? [
+          { label: onOff(t('syntax.germanOnly'), !syntax.enabled && !prefs.watchTrans), onClick: onGermanOnly },
+          { label: onOff(t('syntax.watch'), syntax.enabled), onClick: syntax.toggle },
+        ] : []),
+        ...(syntax?.enabled && syntaxDisplay && onSyntaxDisplay ? [
+          { label: onOff(t('syntax.lock'), syntaxDisplay.locked), onClick: () => onSyntaxDisplay({ locked: !syntaxDisplay.locked }) },
+        ] : []),
+        ...(syntax?.enabled && openSyntaxOptions ? [{ label: t('syntax.options'), onClick: openSyntaxOptions }] : []),
         { label: onOff(t('watch.list'), prefs.list), onClick: () => setPrefs({ list: !prefs.list }) },
         { label: onOff(t('watch.pin'), prefs.pin), onClick: () => setPrefs({ pin: !prefs.pin }) },
         ...(onAskTutor ? [{ label: t('tutor.askBtn'), title: keyOf('tutor'), disabled: !hasTarget, onClick: onAskTutor }] : []),
@@ -65,14 +115,17 @@ export const WatchMoreMenu: React.FC<{
         </Btn>
       )}
       footer={
-        <div className="px-2.5 py-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
+        <details className="px-2.5 py-2 text-xs text-ink">
+          <summary className="cursor-pointer select-none">{t('syntax.shortcuts')}</summary>
+          <div className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
           {fullLegend.map(([k, label]) => (
             <React.Fragment key={label}>
               <span className="text-ink/80 whitespace-nowrap">{k}</span>
               <span className="text-mute">{label}</span>
             </React.Fragment>
           ))}
-        </div>
+          </div>
+        </details>
       }
     >
       <div className="px-2.5 py-2 flex flex-col gap-2">
@@ -111,6 +164,7 @@ export function useWatchFullscreen() {
 }
 
 export const WatchControls: React.FC<{
+  docked?: boolean;
   showBottom: boolean;
   time: number;
   duration: number;
@@ -131,6 +185,11 @@ export const WatchControls: React.FC<{
   setPrefs: (patch: Partial<WatchPrefs>) => void;
   toggleAutoPause: () => void;
   toggleBilingual: () => void;
+  syntax?: SyntaxMenu;
+  onGermanOnly?: () => void;
+  openSyntaxOptions?: () => void;
+  syntaxDisplay?: WatchSyntaxDisplay;
+  onSyntaxDisplay?: (patch: Partial<WatchSyntaxDisplay>) => void;
   speed: number;
   setSpeed: (s: number) => void;
   ankiReady: boolean;
@@ -141,9 +200,9 @@ export const WatchControls: React.FC<{
   keyOf: (id: string) => string;
   legend: [string, string][];
 }> = ({
-  showBottom, time, duration, playing, recording, isSaved, hasTarget, loopOn, loopTimes, full,
+  docked, showBottom, time, duration, playing, recording, isSaved, hasTarget, loopOn, loopTimes, full,
   onSeek, onSave, onReplay, onTogglePlay, onToggleLoop, onToggleFull,
-  prefs, setPrefs, toggleAutoPause, toggleBilingual, speed, setSpeed,
+  prefs, setPrefs, toggleAutoPause, toggleBilingual, syntax, onGermanOnly, openSyntaxOptions, syntaxDisplay, onSyntaxDisplay, speed, setSpeed,
   ankiReady, ankiIdle, toAnki, onAskTutor, maskItems, keyOf, legend,
 }) => {
   const t = useT();
@@ -156,7 +215,7 @@ export const WatchControls: React.FC<{
   };
 
   return (
-    <footer className={`absolute z-20 inset-x-4 lg:inset-x-6 bottom-4 lg:bottom-6 px-4 pt-2.5 pb-2 rounded-2xl bg-page shadow-card transition-opacity ${showBottom ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+    <footer className={`z-20 ${docked ? 'relative shrink-0 m-1.5' : 'absolute inset-x-4 lg:inset-x-6 bottom-4 lg:bottom-6'} px-4 pt-2.5 pb-2 rounded-2xl bg-page shadow-card transition-opacity ${showBottom ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
       <div className="h-4 flex items-center cursor-pointer" onPointerDown={scrub} onPointerMove={scrub} role="slider" aria-label={t('transport.seek')}
         aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(time)}>
         <div className="relative w-full h-1 rounded-full bg-line">
@@ -188,7 +247,7 @@ export const WatchControls: React.FC<{
             {full ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
           </Btn>
           <WatchMoreMenu
-            prefs={prefs} setPrefs={setPrefs} toggleAutoPause={toggleAutoPause} toggleBilingual={toggleBilingual}
+            prefs={prefs} setPrefs={setPrefs} toggleAutoPause={toggleAutoPause} toggleBilingual={toggleBilingual} syntax={syntax} onGermanOnly={onGermanOnly} openSyntaxOptions={openSyntaxOptions} syntaxDisplay={syntaxDisplay} onSyntaxDisplay={onSyntaxDisplay}
             speed={speed} setSpeed={setSpeed} loopTimes={loopTimes} ankiReady={ankiReady} ankiIdle={ankiIdle}
             hasTarget={hasTarget} toAnki={toAnki} onAskTutor={onAskTutor} maskItems={maskItems} keyOf={keyOf} legend={legend}
           />

@@ -206,15 +206,15 @@ export const ShadowingBar: React.FC<{
   );
 };
 
-export const WatchShadowOverlay: React.FC<{ shadow: ShadowingState; showBottom: boolean; hasTarget: boolean }> = ({
-  shadow, showBottom, hasTarget,
+export const WatchShadowOverlay: React.FC<{ shadow: ShadowingState; showBottom: boolean; hasTarget: boolean; docked?: boolean }> = ({
+  shadow, showBottom, hasTarget, docked,
 }) => {
   if (!shadow.enabled || !hasTarget) return null;
   return (
     <div
       data-watch-line
-      className="absolute z-20 inset-x-0 px-6 flex justify-center pointer-events-none [&>*]:pointer-events-auto transition-[bottom] duration-200"
-      style={{ bottom: showBottom ? 124 : 36 }}
+      className={`${docked ? 'relative shrink-0 py-1' : 'absolute inset-x-0 transition-[bottom] duration-200'} z-20 px-6 flex justify-center pointer-events-none [&>*]:pointer-events-auto`}
+      style={docked ? undefined : { bottom: showBottom ? 124 : 36 }}
     >
       <ShadowingBar shadow={shadow} variant="cinema" />
     </div>

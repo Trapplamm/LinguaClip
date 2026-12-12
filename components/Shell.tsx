@@ -30,8 +30,8 @@ const Shell: React.FC<{
   return (
   <div className="h-full flex flex-col">
     {/* The Mac's traffic lights sit top-left, so the wordmark starts after them. */}
-    <header className={`shrink-0 relative h-16 ${IS_WINDOWS ? 'pl-6' : 'pl-24'} pr-6 lg:pr-10 flex items-center justify-between`} data-tauri-drag-region="deep">
-      <span className="flex items-center"><span className="text-[15px] font-semibold select-none">LinguaClip</span><UpdatePill /></span>
+    <header className={`shrink-0 relative h-16 border-b border-line bg-page ${IS_WINDOWS ? 'pl-6' : 'pl-24'} pr-6 lg:pr-10 flex items-center justify-between`} data-tauri-drag-region="deep">
+      <span className="flex items-center"><span className="font-serif text-xl font-semibold tracking-tight text-accent select-none">LinguaClip</span><UpdatePill /></span>
       <nav className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex gap-0.5 p-1 bg-page border border-line rounded-full">
         {NAV.map(({ state, label, on, badge }) => (
           <button
@@ -39,10 +39,10 @@ const Shell: React.FC<{
             onClick={() => onNav(state)}
             aria-current={on ? 'page' : undefined}
             className={`h-8 px-4 rounded-full flex items-center gap-1.5 text-[13px] transition-colors
-              ${on ? 'bg-ink text-inverse' : 'text-mute hover:text-ink'}`}
+              ${on ? 'bg-accent text-white' : 'text-mute hover:text-ink'}`}
           >
             {label}
-            {!!badge && <span className={`text-xs tabular-nums ${on ? 'text-inverse' : 'text-accent'}`}>{badge}</span>}
+            {!!badge && <span className={`text-xs tabular-nums ${on ? 'text-white' : 'text-accent'}`}>{badge}</span>}
           </button>
         ))}
       </nav>
@@ -52,7 +52,7 @@ const Shell: React.FC<{
       </span>
     </header>
     <main className="flex-1 overflow-y-auto">
-      <div className="max-w-[1280px] mx-auto px-6 md:px-12 lg:px-24 pt-4 pb-12">{children}</div>
+      <div className="max-w-[1440px] mx-auto px-4 md:px-8 lg:px-12 pt-5 pb-12">{children}</div>
     </main>
   </div>
   );

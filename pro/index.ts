@@ -15,5 +15,6 @@ export { podcastRate } from './ListenCoach';
 export { default as ProFooter } from './ProFooter';
 export { ProHost } from './LicenseDialogs';
 export { StarterHost, HomeStarter } from './Starter';
-// The official build updates itself from linguaclipapp.com (docs/update.md).
-export const UPDATES = true;
+export { prepareSyntax } from './syntaxPrep';
+// Keep custom installations on the version installed by the user.
+export const UPDATES = false;

@@ -254,13 +254,15 @@ async function runAiRequestLoop(params: {
   redactKey?: string;
   initialAllowJson?: boolean;
   makeError: (kind: AiErrorKind, extra?: { status?: number; detail?: string }) => AiError;
-  buildRequest: (allowJson: boolean) => BuiltVisionReq;
+  buildRequest: (allowJson: boolean, allowThinking: boolean) => BuiltVisionReq;
+  initialAllowThinking?: boolean;
   canDropJson?: (status: number, detail: string) => boolean;
 }): Promise<ChatResult> {
   const timeoutMs = params.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const maxRetries = Math.max(0, Math.floor(params.retries ?? 0));
   let allowJson = !!params.initialAllowJson;
   let droppedJsonOnce = false;
+  let allowThinking = !!params.initialAllowThinking;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     if (params.signal?.aborted) throw params.makeError('aborted');
@@ -268,7 +270,7 @@ async function runAiRequestLoop(params: {
       throw params.makeError('daily_cap');
     }
 
-    const req = params.buildRequest(allowJson);
+    const req = params.buildRequest(allowJson, allowThinking);
     const controller = new AbortController();
     let timedOut = false;
     const onExternalAbort = () => controller.abort();
@@ -296,6 +298,11 @@ async function runAiRequestLoop(params: {
           params.makeError,
         )).trim().slice(0, 200);
         const detail = params.redactKey ? redactSecret(rawDetail, params.redactKey) : rawDetail;
+        if (allowThinking && rejectsThinking(res.status, detail)) {
+          allowThinking = false;
+          attempt--;
+          continue;
+        }
         if (allowJson && !droppedJsonOnce && params.canDropJson?.(res.status, detail)) {
           allowJson = false;
           droppedJsonOnce = true;
@@ -351,6 +358,10 @@ async function runAiRequestLoop(params: {
   throw params.makeError('http');
 }
 
+export const rejectsThinking = (status: number, detail: string): boolean =>
+  (status === 400 || status === 422) && /\bthinking\b/i.test(detail) &&
+  /unknown|unrecognized|unexpected|unsupported|not supported|not permitted|not allowed|extra|invalid/i.test(detail);
+
 export async function chat(opts: ChatOptions): Promise<ChatResult> {
   const lang = visionUiLang(opts.uiLang);
   const chatErr = (kind: AiErrorKind, extra?: { status?: number; detail?: string }) => makeChatError(kind, extra, lang);
@@ -359,16 +370,15 @@ export async function chat(opts: ChatOptions): Promise<ChatResult> {
   if (!r) throw chatErr('no_config');
   if (opts.background && isOverDailyCap(getAIConfig())) throw chatErr('daily_cap');
 
+  const { thinking, ...extras } = r.extra;
   const payload: Record<string, unknown> = {
     model: r.model,
     messages: toOpenAiMessages(opts.messages),
     ...(typeof opts.temperature === 'number' && Number.isFinite(opts.temperature) && sendsTemperature(r.baseUrl, r.model)
       ? { temperature: opts.temperature }
       : {}),
-    ...chatExtras(r.baseUrl),
-    ...(opts.json ? { response_format: { type: 'json_object' } } : {}),
+    ...extras,
   };
-  const body = JSON.stringify(payload);
   const headers = aiHeaders(r.baseUrl, r.apiKey);
   const url = chatCompletionsUrl(r.baseUrl);
 
@@ -380,10 +390,13 @@ export async function chat(opts: ChatOptions): Promise<ChatResult> {
     retries: opts.retries,
     signal: opts.signal,
     makeError: chatErr,
-    buildRequest: () => ({
+    initialAllowThinking: !!thinking,
+    initialAllowJson: opts.json,
+    canDropJson: (status, detail) => (status === 400 || status === 422) && /response_format|json.mode|json_object/i.test(detail),
+    buildRequest: (allowJson, allowThinking) => ({
       url,
       headers,
-      body,
+      body: JSON.stringify({ ...payload, ...(allowThinking ? { thinking } : {}), ...(allowJson ? { response_format: { type: 'json_object' } } : {}) }),
       parse: (raw: unknown) => {
         const parsed = raw as RawChatResponse;
         const content = parsed?.choices?.[0]?.message?.content;

@@ -137,8 +137,13 @@ export const migrateLegacySegmentModel = (cur: AIConfig): Pick<AIConfig, 'tiers'
 // Extra chat body fields per provider. Claude's compatible endpoint wants a reply
 // budget, and newer Claude models reject any temperature below 1 (400), so for
 // Claude temperature is never sent (ai.ts) and max_tokens always is.
-export const chatExtras = (baseUrl: string): Record<string, unknown> =>
-  isAnthropic(baseUrl) ? { max_tokens: 8192 } : {};
+const NON_REASONING_BATCH = new Set(['translate', 'cloze', 'segment', 'keywords', 'phrases', 'syntax']);
+export const chatExtras = (baseUrl: string, model = '', feature = ''): Record<string, unknown> => {
+  if (isAnthropic(baseUrl)) return { max_tokens: 8192 };
+  const directDeepSeek = /^https?:\/\/api\.deepseek\.com(?::\d+)?(?:\/|$)/i.test(baseUrl);
+  return directDeepSeek && model && !/reasoner|v4-pro/i.test(model) && NON_REASONING_BATCH.has(feature)
+    ? { thinking: { type: 'disabled' } } : {};
+};
 // OpenAI's reasoning models (o1 / o3 / o4-mini, gpt-5…) also refuse a custom temperature.
 export const sendsTemperature = (baseUrl: string, model = '') =>
   !isAnthropic(baseUrl) && !/^(o\d|gpt-5)/i.test(model.replace(/^.*\//, ''));
@@ -151,7 +156,7 @@ export const aiRouter = (feature: AiAnyFeature): AiRouter | null => {
   const endpoint = getEndpoint();
   const model = modelFor(feature, config);
   if (!endpoint || !model) return null;
-  return { ...endpoint, model, headers: aiHeaders(endpoint.baseUrl, endpoint.apiKey), extra: chatExtras(endpoint.baseUrl) };
+  return { ...endpoint, model, headers: aiHeaders(endpoint.baseUrl, endpoint.apiKey), extra: chatExtras(endpoint.baseUrl, model, feature) };
 };
 
 // The fetched list is remembered so the picker still has options the next time

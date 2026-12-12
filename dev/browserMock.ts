@@ -32,13 +32,20 @@ import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { handleAiAndMedia } from './browserMock/aiAndMedia';
 import { handleBackup } from './browserMock/backup';
 import { handleDict } from './browserMock/dict';
-import { Args, UNHANDLED, fsUrl, proxyFetch } from './browserMock/helpers';
+import { Args, UNHANDLED, fsUrl, proxyFetch, cache, DEV_HOME } from './browserMock/helpers';
 import { mock } from './browserMock/state';
 import { handleSyncWebdav } from './browserMock/sync';
 import { handleSyncPack } from './browserMock/syncPack';
 import { handleSystem } from './browserMock/system';
 
-(window as any).__MOCK__ = mock;
+// Seed a syntax fixture without configuring or contacting an AI endpoint.
+export function putSyntaxCache(id: string, data: unknown) {
+  const raw = JSON.stringify(data);
+  for (const folder of ['Movies', 'Videos']) {
+    cache.set(`${DEV_HOME}/${folder}/LinguaClip/${id}.syntax.json`, raw);
+  }
+}
+(window as any).__MOCK__ = Object.assign(mock, { putSyntaxCache });
 
 const handlers: ((cmd: string, args: Args) => Promise<unknown>)[] = [
   handleDict,
@@ -70,6 +77,6 @@ mockIPC(
   { shouldMockEvents: true },
 );
 (window as any).__TAURI_INTERNALS__.convertFileSrc = (path: string) =>
-  path.startsWith('/picture-mock') || path.startsWith('/picture-packs/') || path.startsWith('data:') || path.startsWith('blob:') ? path : fsUrl(path);
+  path.startsWith('/dev/fixtures/local-preview/') || path.startsWith('/picture-mock') || path.startsWith('/picture-packs/') || path.startsWith('data:') || path.startsWith('blob:') ? path : fsUrl(path);
 
 export const fetch: typeof window.fetch = proxyFetch;

@@ -10,7 +10,8 @@ import { ShelfPos, cardFinished, cardModeKey, cardWhere, continueModeLabel, last
 import { speakDrill } from '../utils/speakDrill';
 import { recordIdsSignature } from '../utils/speakDrillAlign';
 import { Listen } from '@pro';
-import { Play, Sparkles } from 'lucide-react';
+import { isPictureId } from '../utils/picture/ids';
+import { BookOpen, Image, MessageSquare, Play, Sparkles } from 'lucide-react';
 import { Btn, Seg } from './ui';
 import CardsPage from './CardsPage';
 import ReviewSession from './ReviewSession';
@@ -61,8 +62,9 @@ const ReviewPage: React.FC<{ initialDeck?: Deck; onResume?: (record: VideoRecord
   const t = useT();
   const cards = useCards();
   const records = useRecords(cards);
-  const [deck, setDeck] = useState<Deck>(initialDeck);
-  useEffect(() => { setDeck(initialDeck); }, [initialDeck]);
+  const [filter, setFilter] = useState<Deck | 'picture'>(initialDeck);
+  const deck = filter === 'picture' ? 'word' : filter;
+  useEffect(() => { setFilter(initialDeck); }, [initialDeck]);
   const [session, setSession] = useState<{ cards: ReviewCard[]; deck: Deck | 'all' } | null>(null);
   const [storyOpen, setStoryOpen] = useState(false);
   const storyOn = getStoryStudio();
@@ -117,6 +119,8 @@ const ReviewPage: React.FC<{ initialDeck?: Deck; onResume?: (record: VideoRecord
   const lang = present.length > 1 && picked !== 'all' && present.includes(picked) ? picked : 'all';
   const all = lang === 'all' ? allCards : allCards.filter(c => langOf(c) === lang);
   const counts = deckCounts(all);
+  const pictureCount = all.filter(c => isPictureId(c.videoId)).length;
+  const filtered = all.filter(c => filter === 'picture' ? isPictureId(c.videoId) : c.deck === filter && !isPictureId(c.videoId));
   const totalDue = counts.line.due + counts.word.due;
   const totalAll = counts.line.total + counts.word.total;
   const now = Date.now();
@@ -159,26 +163,32 @@ const ReviewPage: React.FC<{ initialDeck?: Deck; onResume?: (record: VideoRecord
   // Current tab's cards (with audio) coming up on each of the next 7 days; today includes overdue.
   const week = Array.from({ length: 7 }, (_, i) => {
     const day = dayStart(now, i), end = dayStart(now, i + 1);
-    const count = all.filter(c => c.deck === deck && inReview(c) && (i === 0 ? c.fsrs.due < end : c.fsrs.due >= day && c.fsrs.due < end)).length;
+    const count = filtered.filter(c => inReview(c) && (i === 0 ? c.fsrs.due < end : c.fsrs.due >= day && c.fsrs.due < end)).length;
     return { label: i === 0 ? t('review.today') : fmt(day, { weekday: 'short' }), n: count };
   });
   const peak = Math.max(1, ...week.map(d => d.n));
 
   return (
-    <div>
-      <section className="pt-4 pb-7 border-b border-line">
-        <h1 className="text-[34px] font-semibold tracking-[-0.02em] leading-tight">{t('review.title')}</h1>
-        <p className="mt-2 text-sm text-mute">{t('review.hubHint')}</p>
+    <div className="space-y-4">
+      <header>
+        <h1 className="text-[34px] font-semibold tracking-tight text-accent">{t('review.title')}</h1>
+        <span className="mt-1 block h-1 w-10 rounded-full bg-accent" />
+      </header>
+      <section className="rounded-2xl border border-line bg-page p-5 sm:p-7">
         {present.length > 1 && (
           <Seg<DeckLang | 'all'> size="sm" className="mt-5" value={lang} onChange={pickLang} options={[
             { value: 'all', label: t('cards.all') },
             ...present.map(l => ({ value: l, label: <>{langName(l, getLang(), t('deck.unsorted'))} <span className="text-mute tabular-nums">{allCards.filter(c => langs!.get(c.id) === l).length}</span></> })),
           ]} />
         )}
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <Btn tone="accent" size="lg" disabled={totalDue === 0} onClick={() => startSession('all')}>
+        <div className="grid grid-cols-2 items-center gap-4 sm:grid-cols-[1fr_1fr_auto]">
+          <div className="flex items-center gap-3 border-r border-line"><MessageSquare className="text-accent" size={24} /><div className="text-sm text-mute">{t('review.dueLineLabel')}<strong className="block text-2xl text-ink">{counts.line.due}</strong></div></div>
+          <div className="flex items-center gap-3"><BookOpen className="text-accent" size={24} /><div className="text-sm text-mute">{t('review.dueWordLabel')}<strong className="block text-2xl text-ink">{counts.word.due}</strong></div></div>
+          <Btn className="col-span-2 sm:col-span-1" tone="accent" size="lg" disabled={totalDue === 0} onClick={() => startSession('all')}>
             {totalDue === 0 ? t('review.nothingDue') : <><Play size={15} fill="currentColor" /> {t('review.start')} · {totalDue}</>}
           </Btn>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-3">
           {counts.line.due > 0 && counts.word.due > 0 && (
             <>
               <Btn size="sm" flat onClick={() => startSession('line')}>{t('review.onlyLines', { n: counts.line.due })}</Btn>
@@ -200,26 +210,27 @@ const ReviewPage: React.FC<{ initialDeck?: Deck; onResume?: (record: VideoRecord
         </div>
       </section>
 
-      <div className="pt-6 pb-2 flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <Seg<Deck> value={deck} onChange={setDeck} options={[
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+        <Seg<Deck | 'picture'> value={filter} onChange={setFilter} options={[
           { value: 'line', label: <>{t('review.deckLine')} <span className="text-mute tabular-nums">{counts.line.total}</span></> },
-          { value: 'word', label: <>{t('review.deckWord')} <span className="text-mute tabular-nums">{counts.word.total}</span></> },
+          { value: 'word', label: <>{t('review.deckWord')} <span className="text-mute tabular-nums">{all.filter(c => c.deck === 'word' && !isPictureId(c.videoId)).length}</span></> },
+          { value: 'picture', label: <><Image size={14} /> {t('review.deckPicture')} <span className="text-mute tabular-nums">{pictureCount}</span></> },
         ]} />
-        {counts[deck].total > 0 && <div className="w-full md:w-[300px]">
+        <div className="w-full rounded-xl border border-line bg-page px-4 py-3 md:w-[320px]">
           <h3 className="text-xs text-mute mb-2.5">{t('review.week')}</h3>
           <div className="flex items-end gap-2.5 h-[84px]">
             {week.map((d, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-1.5" title={String(d.n)}>
                 <span className="text-[11px] text-mute tabular-nums">{d.n || ''}</span>
-                <span className={`w-full rounded ${i === 0 && d.n ? 'bg-accent' : 'bg-faint'}`} style={{ height: Math.max(3, (d.n / peak) * 44) }} />
+                <span className={`w-full rounded ${i === 0 && d.n ? 'bg-accent' : d.n ? 'bg-accent-soft' : 'bg-line'}`} style={{ height: Math.max(3, (d.n / peak) * 44) }} />
                 <span className="text-[11px] text-mute whitespace-nowrap">{d.label}</span>
               </div>
             ))}
           </div>
-        </div>}
+        </div>
       </div>
 
-      <CardsPage key={deck} deck={deck} cards={cards && all} recordById={recordById} />
+      <CardsPage key={filter} deck={deck} cards={cards && filtered} recordById={recordById} />
 
       {session && (
         <ReviewSession
