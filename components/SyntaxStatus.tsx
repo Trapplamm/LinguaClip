@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from '../utils/i18n';
 import type { estimateSyntaxRun, SyntaxProgress } from '../utils/syntaxCache';
 import { Btn } from './ui';
@@ -38,11 +38,33 @@ export function SyntaxEstimateDialog({ estimate, confirm, cancel }: {
   );
 }
 
-export function SyntaxStatus({ progress, retry }: { progress?: SyntaxProgress; retry: () => void }) {
-  const t = useT();
+type SyntaxStatusProps = { progress?: SyntaxProgress; retry: () => void; overlayClassName?: string };
+
+export function SyntaxStatus({ progress, ...props }: SyntaxStatusProps) {
   if (!progress || (!progress.loading && !progress.failed && !progress.usage)) return null;
+  return <SyntaxStatusNotice {...props} progress={progress} />;
+}
+
+function SyntaxStatusNotice({ progress, retry, overlayClassName }: SyntaxStatusProps & { progress: SyntaxProgress }) {
+  const t = useT();
   const { done, total, loading, failed, usage } = progress;
-  return (
+  const [dismissed, setDismissed] = useState(false);
+  const [wasLoading, setWasLoading] = useState(loading);
+  const [retryCount, setRetryCount] = useState(0);
+  // Dismissing progress also dismisses its result until the next run starts.
+  if (loading !== wasLoading) {
+    setWasLoading(loading);
+    if (loading) setDismissed(false);
+  }
+
+  useLayoutEffect(() => {
+    if (!overlayClassName || progress.loading || dismissed) return;
+    const timer = window.setTimeout(() => setDismissed(true), progress.failed ? 8000 : 4200);
+    return () => window.clearTimeout(timer);
+  }, [overlayClassName, progress, dismissed, retryCount]);
+
+  if (dismissed) return null;
+  const notice = (
     <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs" role="status">
       {loading && <progress className="h-1.5 w-12 accent-current" max={Math.max(1, total)} value={done} aria-label={t('syntax.progress', { done, total })} />}
       <span>{t(loading ? 'syntax.progress' : failed ? 'syntax.incomplete' : 'syntax.complete', { done, total })}</span>
@@ -52,7 +74,12 @@ export function SyntaxStatus({ progress, retry }: { progress?: SyntaxProgress; r
           {usage.est && ` · ${t('syntax.estimated')}`}
         </span>
       )}
-      {failed && <button type="button" className="pointer-events-auto rounded px-1 font-medium underline" onClick={retry}>{t('syntax.retry')}</button>}
+      {failed && <button type="button" className="pointer-events-auto rounded px-1 font-medium underline" onClick={() => {
+        setRetryCount(count => count + 1);
+        retry();
+      }}>{t('syntax.retry')}</button>}
+      <button type="button" className="pointer-events-auto rounded px-1" aria-label={t('common.close')} onClick={() => setDismissed(true)}>×</button>
     </span>
   );
+  return overlayClassName ? <div className={overlayClassName}>{notice}</div> : notice;
 }

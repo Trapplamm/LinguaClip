@@ -448,7 +448,7 @@ const Studio: React.FC = () => {
                 </>
               )}
               {(bdActive || isBlur) && offerBtn}
-              <SyntaxStatus progress={syntax.progress} retry={syntax.retry} />
+              <SyntaxStatus key={videoId} progress={syntax.progress} retry={syntax.retry} />
               {syntax.estimate && <SyntaxEstimateDialog estimate={syntax.estimate} confirm={syntax.confirm} cancel={syntax.cancel} />}
               {currentSub && !watching && !bdActive && <ShadowingBar shadow={shadow} variant="sheet" />}
           </div>

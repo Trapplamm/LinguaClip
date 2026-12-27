@@ -87,6 +87,7 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
   const [awake, setAwake] = useState(true);
   const [intro, setIntro] = useState(true);
   const [near, setNear] = useState({ top: false, bottom: false });
+  const [moreOpen, setMoreOpen] = useState(false);
   const { full, toggleFull } = useWatchFullscreen();
   const [mine, setMine] = useState<number[]>([]); // lines saved this time: the summary's
 
@@ -127,20 +128,10 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
     saveWatchSyntaxDisplay(next);
     setSyntaxDisplay(next);
   };
-  const [showSyntaxReceipt, setShowSyntaxReceipt] = useState(false);
   const [syntaxOptions, setSyntaxOptions] = useState(false);
   const [syntaxBox, setSyntaxBox] = useState(getWatchSyntaxBox);
   const saveSyntaxBox = (value: WatchSyntaxBox | null) => { setSyntaxBox(value); saveWatchSyntaxBox(value); };
   const syntax = useSyntax(prepareSyntax, record.id, lineTexts, lineTexts.some(text => text.trim()), false, dictLang);
-  const syntaxLoading = syntax.progress?.loading;
-  const syntaxFailed = syntax.progress?.failed;
-  const syntaxUsage = syntax.progress?.usage;
-  useEffect(() => {
-    setShowSyntaxReceipt(!!syntaxUsage);
-    if (syntaxLoading || syntaxFailed || !syntaxUsage) return;
-    const timer = window.setTimeout(() => setShowSyntaxReceipt(false), 4200);
-    return () => window.clearTimeout(timer);
-  }, [syntaxLoading, syntaxFailed, syntaxUsage]);
   useEffect(() => { settleSplits(record.id, lineTexts).catch(() => {}); }, [record.id, lineTexts]); // words, and the reader's marks on them
   const { def, lookup, explain, closeDef } = useLookup(dictLang, shown?.text ?? '');
   const loop = useWatchLoop();
@@ -423,9 +414,12 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
     const el = e.target as Element;
     const inList = !!el.closest?.('[data-watch-list]'); // the list is beside the picture, not on it
     const top = !inList && (e.clientY < TOP_ZONE || !!el.closest?.('header'));
-    const hold = def.word !== null || !!el.closest?.('[data-watch-line], [data-subtitle-mask]'); // the mask: reaching its lower edge mustn't bring the bar over it
+    const inDock = !!el.closest?.('[data-syntax-dock]');
+    const hold = !inDock && (def.word !== null || !!el.closest?.('[data-watch-line], [data-subtitle-mask]'));
+    // The dock reaches the window edge when the controls float. Leave its drag handles available there.
+    const atBottomEdge = e.clientY > window.innerHeight - BOTTOM_ZONE && !(inDock && el.closest?.('button'));
     setNear(n => {
-      const bottom = hold ? n.bottom : !inList && (e.clientY > window.innerHeight - BOTTOM_ZONE || !!el.closest?.('footer'));
+      const bottom = hold ? n.bottom : !inList && (atBottomEdge || !!el.closest?.('footer'));
       return n.top === top && n.bottom === bottom ? n : { top, bottom };
     });
     setAwake(true);
@@ -437,8 +431,8 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
     return () => { window.clearTimeout(id); window.clearTimeout(idle.current); };
   }, []);
   const showTop = intro || near.top;
-  const showBottom = intro || near.bottom || prefs.pin;
-  const hideCursor = !awake && playing && !near.top && !near.bottom;
+  const showBottom = intro || near.bottom || prefs.pin || moreOpen;
+  const hideCursor = !awake && playing && !near.top && !near.bottom && !moreOpen;
 
   const isSaved = !!target && savedIds.has(target.id);
   const mySaved = savedItems.filter(l => mine.includes(l.id));
@@ -492,11 +486,8 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
       )}
 
       {/* The subtitle rides above the controls (and shadowing bar when enabled) */}
-      {(syntaxLoading || syntaxFailed || showSyntaxReceipt) && (
-        <div className="pointer-events-none absolute z-20 left-1/2 top-16 -translate-x-1/2 rounded bg-black/75 px-2 py-1 text-white">
-          <SyntaxStatus progress={syntax.progress} retry={syntax.retry} />
-        </div>
-      )}
+      <SyntaxStatus key={record.id} progress={syntax.progress} retry={syntax.retry}
+        overlayClassName="pointer-events-none absolute z-20 left-1/2 top-16 -translate-x-1/2 rounded bg-black/75 px-2 py-1 text-white" />
       {!docked && (isSyntaxVisible ? <WatchSyntaxOverlay value={syntaxBox} onSave={saveSyntaxBox} bottom={subtitleBottom} offset={syntaxDisplay.overlayOffset} scale={syntaxDisplay.overlayScale} video={videoRef} locked={syntaxDisplay.locked}>{watchLine}</WatchSyntaxOverlay> : watchLine && (
         <div data-watch-line className="absolute z-20 inset-x-0 px-6 flex justify-center pointer-events-none text-center transition-[bottom] duration-200" style={{ bottom: subtitleBottom }}>
           {watchLine}
@@ -509,7 +500,7 @@ const WatchPage: React.FC<WatchProps> = ({ record, startSec, hasReader, hasListe
       <WatchShadowOverlay docked={docked} shadow={shadow} showBottom={showBottom} hasTarget={!!target} />
 
       <WatchControls
-        docked={docked} showBottom={docked || showBottom} time={time} duration={duration} playing={playing} recording={recording}
+        docked={docked} showBottom={showBottom} onMoreOpenChange={setMoreOpen} time={time} duration={duration} playing={playing} recording={recording}
         isSaved={isSaved} hasTarget={!!target} loopOn={loop.loopOn} loopTimes={loop.times} full={full}
         onSeek={sec => { resetCondensedGuard(condensedGuard.current); seek(sec); }} onSave={save} onReplay={replay} onTogglePlay={togglePlay}
         onToggleLoop={onToggleLoop} onToggleFull={toggleFull} prefs={prefs} setPrefs={setPrefs}

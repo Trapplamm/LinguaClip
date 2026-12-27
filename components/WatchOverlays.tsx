@@ -58,6 +58,7 @@ export function WatchSyntaxOptions({ display, update, palette, onPalette, docked
 const SUBS: WatchSubs[] = ['show', 'blur', 'hide'];
 
 export const WatchMoreMenu: React.FC<{
+  onOpenChange: (open: boolean) => void;
   prefs: WatchPrefs;
   setPrefs: (patch: Partial<WatchPrefs>) => void;
   toggleAutoPause: () => void;
@@ -80,7 +81,7 @@ export const WatchMoreMenu: React.FC<{
   legend: [string, string][];
 }> = ({
   prefs, setPrefs, toggleAutoPause, toggleBilingual, syntax, onGermanOnly, openSyntaxOptions, syntaxDisplay, onSyntaxDisplay, speed, setSpeed, loopTimes,
-  ankiReady, ankiIdle, hasTarget, toAnki, onAskTutor, maskItems, keyOf, legend,
+  ankiReady, ankiIdle, hasTarget, toAnki, onAskTutor, maskItems, keyOf, legend, onOpenChange,
 }) => {
   const t = useT();
   const withKey = (label: string, k: string) => `${label} (${k})`;
@@ -90,6 +91,7 @@ export const WatchMoreMenu: React.FC<{
   return (
     <Menu
       up
+      onOpenChange={onOpenChange}
       className="w-[280px] max-h-[calc(100vh-108px)] overflow-y-auto overscroll-contain"
       items={[
         { label: onOff(t('watch.autoPause'), prefs.autoPause), title: withKey(t('watch.autoPauseTitle'), keyOf('autoPause')), onClick: toggleAutoPause },
@@ -166,6 +168,7 @@ export function useWatchFullscreen() {
 export const WatchControls: React.FC<{
   docked?: boolean;
   showBottom: boolean;
+  onMoreOpenChange: (open: boolean) => void;
   time: number;
   duration: number;
   playing: boolean;
@@ -200,7 +203,7 @@ export const WatchControls: React.FC<{
   keyOf: (id: string) => string;
   legend: [string, string][];
 }> = ({
-  docked, showBottom, time, duration, playing, recording, isSaved, hasTarget, loopOn, loopTimes, full,
+  docked, showBottom, onMoreOpenChange, time, duration, playing, recording, isSaved, hasTarget, loopOn, loopTimes, full,
   onSeek, onSave, onReplay, onTogglePlay, onToggleLoop, onToggleFull,
   prefs, setPrefs, toggleAutoPause, toggleBilingual, syntax, onGermanOnly, openSyntaxOptions, syntaxDisplay, onSyntaxDisplay, speed, setSpeed,
   ankiReady, ankiIdle, toAnki, onAskTutor, maskItems, keyOf, legend,
@@ -215,7 +218,7 @@ export const WatchControls: React.FC<{
   };
 
   return (
-    <footer className={`z-20 ${docked ? 'relative shrink-0 m-1.5' : 'absolute inset-x-4 lg:inset-x-6 bottom-4 lg:bottom-6'} px-4 pt-2.5 pb-2 rounded-2xl bg-page shadow-card transition-opacity ${showBottom ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+    <footer className={`z-20 ${docked && prefs.pin ? 'relative shrink-0 m-1.5' : 'absolute inset-x-4 lg:inset-x-6 bottom-4 lg:bottom-6'} px-4 pt-2.5 pb-2 rounded-2xl bg-page shadow-card transition-opacity ${showBottom ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
       <div className="h-4 flex items-center cursor-pointer" onPointerDown={scrub} onPointerMove={scrub} role="slider" aria-label={t('transport.seek')}
         aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(time)}>
         <div className="relative w-full h-1 rounded-full bg-line">
@@ -247,6 +250,7 @@ export const WatchControls: React.FC<{
             {full ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
           </Btn>
           <WatchMoreMenu
+            onOpenChange={onMoreOpenChange}
             prefs={prefs} setPrefs={setPrefs} toggleAutoPause={toggleAutoPause} toggleBilingual={toggleBilingual} syntax={syntax} onGermanOnly={onGermanOnly} openSyntaxOptions={openSyntaxOptions} syntaxDisplay={syntaxDisplay} onSyntaxDisplay={onSyntaxDisplay}
             speed={speed} setSpeed={setSpeed} loopTimes={loopTimes} ankiReady={ankiReady} ankiIdle={ankiIdle}
             hasTarget={hasTarget} toAnki={toAnki} onAskTutor={onAskTutor} maskItems={maskItems} keyOf={keyOf} legend={legend}

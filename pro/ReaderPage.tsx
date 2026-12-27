@@ -274,7 +274,7 @@ const ReaderPage: React.FC<{
       <div className="flex-1 min-h-0 flex justify-center gap-4 px-4 py-4 lg:gap-6 lg:px-7">
         <div ref={scroller} onScroll={() => { markEngaged(scroller.current?.scrollTop ?? 0); onScroll(); }} className="flex-1 min-w-0 max-w-[860px] overflow-y-auto rounded-2xl border border-line bg-page px-2 pb-5 sm:px-4">
           <div className="max-w-[820px] pt-4">
-          <SyntaxStatus progress={syntax.progress} retry={syntax.retry} />
+          <SyntaxStatus key={record.id} progress={syntax.progress} retry={syntax.retry} />
           {syntax.estimate && <SyntaxEstimateDialog estimate={syntax.estimate} confirm={syntax.confirm} cancel={syntax.cancel} />}
           {ja && <div className="mb-4"><JaBanner /></div>}
           {audioMissing && !ttsMsg && (
